@@ -126,15 +126,15 @@ Deux textes adoptés le même jour indiquent des âges différents :
 
 Sources : [texte de la loi n° 2015-19](https://natlex.ilo.org/dyn/natlex2/natlex2/files/download/99943/BEN-99943.pdf) ; [compte rendu de l'adoption de la loi n° 2015-18](https://lanation.bj/actualites/fonction-publiqueles-nouvelles-conditions-dadmission-a-la-retraite).
 
-Les âges de la deuxième ligne proviennent d'un compte rendu de presse : je n'ai pas pu consulter le texte officiel de la loi n° 2015-18 pour les vérifier. Les deux textes emploient des termes différents (« droit à la pension normale » et « âge d'admission à la retraite ») : je ne peux pas déterminer lequel s'applique aux agents de la DDEMP. **La règle doit être confirmée par la DDEMP** ; tant qu'elle ne l'est pas, aucune date de retraite n'est calculée.
+**Décision de la DDEMP (02/12/2026) : la règle de la loi n° 2015-19 s'applique.** Âges d'admission à la retraite : 60 ans pour la catégorie A, 58 ans pour la catégorie B, 55 ans pour les catégories C et D. Référence légale : loi n° 2015-19 du 02 avril 2015 modifiant le code des pensions (article 3 nouveau-1).
 
-Or le cahier de contrôle ne comporte pas de colonne « catégorie ». Trois solutions sont possibles :
+Ces valeurs sont inscrites dans la table `regles_retraite` du projet Supabase `ddemp-oueme`. Le départ anticipé (dès 55 ans sur demande, pénalité de 2 % par année d'anticipation, 10 % au maximum) n'est pas calculé : la colonne « retraite » contient la date d'admission à la retraite à l'âge limite.
 
-1. **Déduire la catégorie du « Corps et grade »** grâce à un référentiel géré par le RH (un corps/grade → une catégorie). Le cahier reste inchangé. C'est l'option proposée.
-2. **Ajouter un champ « Catégorie (A, B, C, D) »** aux formulaires et à l'export. C'est une modification de la structure du cahier, justifiée par le calcul, mais qui doit être validée.
-3. **Ne pas calculer la date de retraite** dans la première version et laisser la colonne vide.
+Or le cahier de contrôle ne comporte pas de colonne « catégorie ». La solution retenue est :
 
-Dans tous les cas, la règle (âge par catégorie et référence légale) sera enregistrée comme un paramètre modifiable, et la fiche affichera la règle utilisée pour que le calcul soit vérifiable. Aucune valeur n'est préremplie dans le schéma proposé : le RH saisit la règle confirmée par la DDEMP.
+1. **Déduire la catégorie du « Corps et grade »** grâce à un référentiel géré par le RH (un corps/grade → une catégorie). Le cahier reste inchangé.
+
+Dans tous les cas, la règle (âge par catégorie et référence légale) est enregistrée comme un paramètre modifiable, et la fiche affichera la règle utilisée pour que le calcul soit vérifiable.
 
 ## 1.7. Les trois sections et les catégories de personnel
 

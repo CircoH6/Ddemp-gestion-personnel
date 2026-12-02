@@ -8,32 +8,32 @@ Les points A3 et A8 doivent être tranchés avant le démarrage de la phase 2. L
 
 | N° | Point | Décision demandée | Proposition par défaut | Bloque la phase 2 ? |
 |---|---|---|---|---|
-| A1 | Règle de retraite | Âges par catégorie et référence légale | Aucune règle préremplie : la date n'est pas calculée | Non |
+| A1 | Règle de retraite | Âges par catégorie et référence légale | Décidé : 60 ans (A), 58 ans (B), 55 ans (C et D), loi n° 2015-19 | Non |
 | A2 | Catégorie administrative | Comment connaître la catégorie de chaque agent | Déduite du corps et grade | Non |
 | A3 | Validation des fiches autres que les enseignants | Qui confirme, qui rejette | Directeur et agent du bureau : CCS ; CCS : RH | **Oui** |
 | A4 | Listes de valeurs | Qui fournit les listes, et quand | Listes configurables par le RH, vides au départ | Non |
-| A5 | Intitulés de l'export | Conserver ou corriger les deux coquilles du cahier | Conserver à l'identique | Non |
+| A5 | Intitulés de l'export | Conserver ou corriger les deux coquilles du cahier | Décidé : conserver à l'identique (« Cbservation », « ECOLES MATERNENELLES ») | Non |
 | A6 | Liens publics | Distribution, durée de vie | Liens permanents, désactivables par le RH | Non |
 | A7 | Comptes et mots de passe | Un service de courriel est-il disponible ? | Mot de passe provisoire attribué par le RH | Non |
-| A8 | Projet Supabase | Nouveau projet ou projet existant | Nouveau projet dédié | **Oui** |
+| A8 | Projet Supabase | Nouveau projet ou projet existant | Décidé : nouveau projet dédié (`ddemp-oueme`, région eu-west-1) | **Oui** |
 | B1 à B11 | Précisions diverses | Voir la section 5.3 | Valeurs par défaut indiquées | Non |
 
 ## 5.2. Décisions à prendre
 
 ### A1. Règle de retraite
 
-**Question.** Quels sont les âges d'admission à la retraite applicables aux agents de la DDEMP, par catégorie, et sur quel texte s'appuyer ?
+**Décision (validée le 02/12/2026).** Les âges d'admission à la retraite sont : 60 ans pour la catégorie A, 58 ans pour la catégorie B, 55 ans pour les catégories C et D. Le texte de référence est la loi n° 2015-19 du 02/04/2015 modifiant le code des pensions.
+
+Ces valeurs sont inscrites dans la table `regles_retraite` du projet Supabase `ddemp-oueme` (référence `dzyaxpqfmymjkjmjshjm`, région eu-west-1).
 
 Deux textes adoptés le 2 avril 2015 indiquent des âges différents (détail dans le document 1, § 1.6) :
 
 | Texte | Catégorie A | Catégorie B | Catégories C et D |
 |---|---|---|---|
-| Loi n° 2015-19 modifiant le code des pensions | 60 ans | 58 ans | 55 ans |
+| Loi n° 2015-19 modifiant le code des pensions (retenue) | 60 ans | 58 ans | 55 ans |
 | Loi n° 2015-18 portant statut général de la fonction publique (âges rapportés par la presse) | 62 ans | 60 ans | 58 ans |
 
-**Proposition.** Aucune règle n'est préremplie dans la base. Le RH saisit la règle confirmée : un âge par catégorie et la référence du texte. Tant qu'aucune règle n'est active, la colonne « retraite » reste vide et la fiche affiche « Non calculée ». Aucun seuil n'est inventé.
-
-**À fournir.** Les âges retenus et, si possible, la référence du texte (loi, décret, note de service).
+**Proposition initiale (non retenue).** Aucune règle n'est préremplie dans la base. Le RH saisit la règle confirmée : un âge par catégorie et la référence du texte. Tant qu'aucune règle n'est active, la colonne « retraite » reste vide et la fiche affiche « Non calculée ». Aucun seuil n'est inventé.
 
 **Remarque.** Le départ anticipé, possible dès 55 ans sur demande, n'est pas calculé : la colonne « retraite » contient la date d'admission à la retraite à l'âge limite.
 
@@ -74,11 +74,11 @@ Champs concernés : corps et grade (avec la catégorie), statut actuel, ancien s
 
 ### A5. Intitulés de l'export Excel
 
-**Question.** Le cahier de contrôle comporte deux coquilles : « Cbservation » (colonne Z) et « ECOLES MATERNENELLES » (titre de la section 2). L'export doit-il les reprendre telles quelles ?
+**Décision (validée le 02/12/2026).** Conserver les intitulés exacts du cahier de contrôle, coquilles comprises : « Cbservation » (colonne Z) et « ECOLES MATERNENELLES » (titre de la section 2). L'export est conforme au modèle de référence.
 
 | Option | Effet |
 |---|---|
-| 1. Conserver les intitulés exacts du document de référence | L'export est conforme au modèle, coquilles comprises. **Proposition par défaut** |
+| 1. Conserver les intitulés exacts du document de référence | L'export est conforme au modèle, coquilles comprises. **Décision retenue** |
 | 2. Corriger les deux coquilles | L'export diffère du modèle sur deux intitulés |
 | 3. Conserver les intitulés exacts dans l'export, corriger dans l'interface | L'interface affiche « Observation » et « Écoles maternelles » |
 
@@ -99,17 +99,17 @@ Champs concernés : corps et grade (avec la catégorie), statut actuel, ancien s
 
 ### A8. Projet Supabase
 
-**Question.** Sur quel projet la base de données doit-elle être créée ?
+**Décision (validée le 02/12/2026).** Créer un nouveau projet dédié, nommé `ddemp-oueme` (référence `dzyaxpqfmymjkjmjshjm`, région eu-west-1, organisation CircoH6's Org). Le schéma a été appliqué en 5 migrations et la table `regles_retraite` a été peuplée avec les valeurs retenues (A=60, B=58, C=55, D=55, loi n° 2015-19).
 
-Deux projets existent dans l'organisation et étaient inactifs lors de la dernière vérification : `captein_DB` et `Loka`.
+Deux projets existaient dans l'organisation et étaient inactifs : `captein_DB` et `Loka`. Ils ne sont pas réutilisés.
 
 | Option | Remarque |
 |---|---|
-| 1. Créer un nouveau projet dédié | Base propre, sans mélange avec d'autres applications. **Proposition** |
-| 2. Réutiliser `captein_DB` | À confirmer : contenu et usage actuel de ce projet |
-| 3. Réutiliser `Loka` | À confirmer : contenu et usage actuel de ce projet |
+| 1. Créer un nouveau projet dédié | Base propre, sans mélange avec d'autres applications. **Décision retenue** |
+| 2. Réutiliser `captein_DB` | Non retenu |
+| 3. Réutiliser `Loka` | Non retenu |
 
-La création d'un projet peut avoir des incidences sur l'offre souscrite : ce point est à vérifier avant de créer.
+La création d'un projet peut avoir des incidences sur l'offre souscrite : ce point a été vérifié avant la création.
 
 ## 5.3. Points à préciser
 
@@ -133,14 +133,14 @@ Ces points n'empêchent pas de démarrer. Les valeurs par défaut sont indiquée
 
 | Point | Comportement par défaut |
 |---|---|
-| A1 | Aucune date de retraite n'est calculée |
+| A1 | Décidé : 60 ans (A), 58 ans (B), 55 ans (C et D), loi n° 2015-19 |
 | A2 | La catégorie est déduite du corps et grade |
 | A3 | Le circuit proposé est appliqué |
 | A4 | Les listes sont vides ; le RH les remplit |
-| A5 | L'export reprend les intitulés exacts du cahier |
+| A5 | Décidé : conserver à l'identique (« Cbservation », « ECOLES MATERNENELLES ») |
 | A6 | Les liens sont permanents et désactivables |
 | A7 | Le RH attribue un mot de passe provisoire |
-| A8 | Aucun projet n'est créé |
+| A8 | Décidé : nouveau projet dédié `ddemp-oueme` |
 | B1 | Les notes sont saisies en texte libre |
 | B2 | Les années 2022, 2023 et 2024 sont proposées |
 | B3 | Les anciennetés sont calculées à la date du jour |

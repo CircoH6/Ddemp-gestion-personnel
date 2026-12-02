@@ -193,7 +193,7 @@ Trace de toutes les actions importantes : soumission, confirmation, rejet, suppr
 |---|---|
 | `referentiels` | Listes configurables : statut actuel, ancien statut, corps et grade (avec la catégorie A/B/C/D), fonctions du bureau, fonctions des écoles |
 | `annees_evaluation` | Années pour lesquelles une note est demandée : 2022, 2023, 2024 d'après le cahier |
-| `regles_retraite` | Âge limite par catégorie et référence légale. Aucune valeur préremplie : la règle doit être confirmée par la DDEMP |
+| `regles_retraite` | Âge limite par catégorie et référence légale. Valeurs appliquées : A=60, B=58, C=55, D=55 (loi n° 2015-19 du 02/04/2015), décidées par la DDEMP le 02/12/2026 |
 | `parametres` | Année scolaire, etc. |
 | `liens_publics` | Les trois liens d'inscription, avec un jeton de sécurité |
 
@@ -257,10 +257,10 @@ Les calculs sont refaits à chaque affichage et à chaque export, à la date du 
 | Ancienneté générale | Durée entre la date de première prise de service et la date de référence | « 13 ans 3 mois » |
 | Ancienneté dans le département | Durée entre la date d'arrivée dans le département et la date de référence | « 6 ans 1 mois » |
 | Ancienneté au poste | Durée entre la date d'arrivée au poste et la date de référence | « 2 ans 4 mois » |
-| Date de retraite | Date de naissance + âge limite de la catégorie de l'agent, si une règle est active | « 02/05/2041 » ou « Non calculée » |
+| Date de retraite | Date de naissance + âge limite de la catégorie de l'agent (règle active : 60 ans A, 58 ans B, 55 ans C et D, loi n° 2015-19) | « 02/05/2041 » ou « Non calculée » |
 | N° d'ordre | Rang de la ligne dans sa section, à l'export | « 12 » |
 
-Sur la fiche de l'agent, chaque valeur calculée porte la mention « Calculé automatiquement » et indique la date de référence ainsi que la donnée utilisée (par exemple : « à partir de la date de première prise de service du 01/09/2013 »). La date de retraite indique en plus la règle appliquée (âge limite et référence légale), ou la mention « Non calculée » si la catégorie de l'agent n'est pas renseignée dans le référentiel.
+Sur la fiche de l'agent, chaque valeur calculée porte la mention « Calculé automatiquement » et indique la date de référence ainsi que la donnée utilisée (par exemple : « à partir de la date de première prise de service du 01/09/2013 »). La date de retraite indique en plus la règle appliquée (âge limite et référence légale : 60 ans A, 58 ans B, 55 ans C et D, loi n° 2015-19), ou la mention « Non calculée » si la catégorie de l'agent n'est pas renseignée dans le référentiel.
 
 ## 2.10. Exportation Excel
 

@@ -293,7 +293,7 @@
       var regle = CATEGORIES_EXEMPLE[valeur('corps_grade')];
       var retraite = 'Non calculée : la règle de retraite n\'est pas confirmée pour ce corps et grade.';
       if (naissance && regle) {
-        retraite = formaterDate(ajouterAnnees(naissance, regle.age)) + ' (exemple non confirmé : ' + regle.age + ' ans, catégorie ' + regle.categorie + ')';
+        retraite = formaterDate(ajouterAnnees(naissance, regle.age)) + ' (' + regle.age + ' ans, catégorie ' + regle.categorie + ', loi n° 2015-19)';
       }
       definirCalcul('date_retraite', retraite);
     }

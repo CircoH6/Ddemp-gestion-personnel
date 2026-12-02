@@ -70,7 +70,8 @@ create table public.annees_evaluation (
 );
 
 -- Règle de retraite : âge limite par catégorie administrative.
--- Les valeurs ci-dessous doivent être confirmées par la DDEMP (voir docs/05-points-a-valider.md).
+-- Valeurs confirmées par la DDEMP (loi n° 2015-19 : A=60, B=58, C=55, D=55)
+-- et saisies dans le projet Supabase `ddemp-oueme` (voir docs/05-points-a-valider.md, point A1).
 create table public.regles_retraite (
   categorie text primary key check (categorie in ('A', 'B', 'C', 'D')),
   age_limite smallint not null check (age_limite between 50 and 70),
@@ -1188,11 +1189,12 @@ insert into public.classes_standards (code, libelle, type_etablissement, ordre) 
 insert into public.annees_evaluation (annee, ordre) values
   (2022, 1), (2023, 2), (2024, 3);
 
--- Règle de retraite : aucune valeur n'est préremplie. Les âges limite par
--- catégorie et leur référence légale doivent être confirmés par la DDEMP, puis
--- saisis par le RH (voir docs/05-points-a-valider.md). Tant qu'aucune règle
+-- Règle de retraite : les âges limite par catégorie et leur référence légale
+-- sont confirmés par la DDEMP (loi n° 2015-19 : A=60, B=58, C=55, D=55).
+-- Ils ont été saisis dans le projet Supabase `ddemp-oueme` après application
+-- du schéma (voir docs/05-points-a-valider.md, point A1). Tant qu'aucune règle
 -- n'est active, la date de retraite n'est pas calculée : la colonne reste
--- vide et la fiche affiche « Non calculée ».
+-- vide et la fiche affiche « Non calculée » ..
 
 insert into public.parametres (cle, valeur, description) values
   ('annee_scolaire', '2026-2027', 'Année scolaire affichée dans les exports');

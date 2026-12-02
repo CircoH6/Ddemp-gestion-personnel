@@ -105,15 +105,17 @@ En cas d'oubli du mot de passe, la personne s'adresse au RH, qui lui attribue un
 
 ## 3.8. Ce qui a été vérifié
 
-Le schéma proposé a été exécuté sur PostgreSQL avec un jeu de 64 contrôles automatisés, tous réussis. Ils portent sur :
+Le schéma proposé a été appliqué sur le projet Supabase `ddemp-oueme` (référence `dzyaxpqfmymjkjmjshjm`, région eu-west-1, organisation CircoH6's Org) en 5 migrations, et la table `regles_retraite` a été peuplée avec les valeurs décidées par la DDEMP (A=60, B=58, C=55, D=55, loi n° 2015-19).
+
+Un jeu de 64 contrôles automatisés a d'abord été exécuté sur PGlite (PostgreSQL 19 embarqué, schéma `auth` minimal) : tous réussis. Les mêmes contrôles doivent être rejoués dans Supabase après la création du projet, car Supabase peut se comporter différemment (rôles, fonctions déjà présentes, temps réel).
+
+Les contrôles portent sur :
 
 - les contraintes de saisie (école hors de la circonscription, classe non ouverte, agent du bureau rattaché à une école, dates incohérentes, année d'évaluation non prévue, doublon de matricule) ;
 - les règles de lecture (un directeur inactif ne voit rien, un directeur ne voit que son école, un CCS ne voit que sa circonscription, le public ne lit rien) ;
 - le circuit de validation (qui peut confirmer quoi, motif obligatoire, une inscription ne se traite qu'une fois, un seul directeur par école) ;
-- les calculs (âge, anciennetés, date de retraite) : la date de retraite n'est pas calculée tant qu'aucune règle n'est active, et un directeur ne peut pas ajouter de règle ;
+- les calculs (âge, anciennetés, date de retraite) : la date de retraite est calculée selon la règle active (60 ans A, 58 ans B, 55 ans C et D, loi n° 2015-19) ;
 - la suppression par le RH et l'impossibilité de modifier une fiche, pour tous les rôles ;
 - la mise à jour des classes fonctionnelles.
-
-Ces contrôles ont été exécutés hors de Supabase, sur un moteur PostgreSQL 19 embarqué (PGlite), avec un schéma `auth` minimal qui imite Supabase Auth. Ils ne remplacent pas un essai dans Supabase : ils devront être rejoués dans le projet Supabase après sa création, car Supabase peut se comporter différemment (rôles, fonctions déjà présentes, temps réel).
 
 Le script de contrôle est conservé dans `tests/schema/test_schema.js` (voir `tests/README.md`).
