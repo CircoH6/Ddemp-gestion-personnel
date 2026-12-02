@@ -1,0 +1,39 @@
+{
+  "name": "ddemp-gestion-personnel",
+  "version": "1.0.0",
+  "description": "Plateforme de gestion du personnel de la Direction Départementale des Enseignements Maternel et Primaire (DDEMP) de l'Ouémé.",
+  "type": "module",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CircoH6/Ddemp-gestion-personnel.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/CircoH6/Ddemp-gestion-personnel/issues"
+  },
+  "homepage": "https://github.com/CircoH6/Ddemp-gestion-personnel#readme",
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "autoprefixer": "^10.7.1",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.1"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "vue": "^3.5.46"
+  }
+}

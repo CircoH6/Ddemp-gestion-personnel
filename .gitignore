@@ -2,3 +2,9 @@
 # Le versionnage de ce fichier reste à décider (docs/05-points-a-valider.md, point B11).
 google_drive/
 .local/
+
+# Dépendances et build
+node_modules/
+dist/
+.env
+.env.local
