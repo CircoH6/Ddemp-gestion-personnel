@@ -1,0 +1,15 @@
+{
+  "name": "ddemp-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Contrôles automatisés des livrables de la phase 1 (schéma PostgreSQL et maquettes).",
+  "scripts": {
+    "test": "npm run test:schema && npm run test:maquettes",
+    "test:schema": "node schema/test_schema.js",
+    "test:maquettes": "node maquettes/verifier_statique.js && node maquettes/test_maquettes.js"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "jsdom": "^25.0.1"
+  }
+}

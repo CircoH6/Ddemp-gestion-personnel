@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Espace directeur — DDEMP Ouémé</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="bandeau-maquette">Maquette de démonstration — les données saisies ne sont envoyées nulle part</div>
+
+  <header class="entete">
+    <div class="entete-bandeau" aria-hidden="true"></div>
+    <div class="entete-contenu">
+      <div class="entete-republique">République du Bénin</div>
+      <div class="entete-ministere">Ministère des Enseignements Maternel et Primaire</div>
+      <div class="entete-direction">Direction Départementale des Enseignements Maternel et Primaire de l'Ouémé</div>
+    </div>
+  </header>
+
+  <main class="conteneur" data-espace-directeur>
+    <h1>École primaire Exemple A</h1>
+    <p class="accroche">Circonscription scolaire n° 1 (exemple) — Vous êtes connecté en tant que directeur.</p>
+
+    <nav class="onglets" aria-label="Rubriques">
+      <a class="onglet actif" href="#">Inscriptions à vérifier</a>
+      <a class="onglet" href="#">Personnel de l'école</a>
+      <a class="onglet" href="#">Classes ouvertes</a>
+    </nav>
+
+    <p class="message message-info" data-message-zone hidden></p>
+
+    <section aria-labelledby="titre-statistiques">
+      <h2 id="titre-statistiques" class="aide">Situation de votre école</h2>
+      <div class="statistiques">
+        <div class="statistique">
+          <div class="statistique-valeur" data-stat="en_attente">2</div>
+          <div class="statistique-libelle">Inscriptions à vérifier</div>
+        </div>
+        <div class="statistique">
+          <div class="statistique-valeur" data-stat="effectif">5</div>
+          <div class="statistique-libelle">Enseignants confirmés</div>
+        </div>
+        <div class="statistique">
+          <div class="statistique-valeur" data-stat="confirmees">5</div>
+          <div class="statistique-libelle">Inscriptions confirmées</div>
+        </div>
+        <div class="statistique">
+          <div class="statistique-valeur" data-stat="rejetees">1</div>
+          <div class="statistique-libelle">Inscriptions rejetées</div>
+        </div>
+      </div>
+      <p class="aide">Seuls les enseignants confirmés comptent dans l'effectif de l'école.</p>
+    </section>
+
+    <section aria-labelledby="titre-attente">
+      <h2 id="titre-attente">Inscriptions à vérifier</h2>
+      <p>Vérifiez chaque fiche avant de la confirmer. Une fiche confirmée rejoint les effectifs officiels de votre école.</p>
+
+      <!-- Inscription 1 -->
+      <article class="inscription-carte" data-classe="CE1">
+        <h3>ADANDÉ Kossi (exemple)</h3>
+        <p class="inscription-meta">Matricule 12 3456 · Classe déclarée : CE1 · Reçue le 01/12/2026</p>
+
+        <details class="fiche">
+          <summary>Voir la fiche complète</summary>
+          <dl class="recap-liste">
+            <div><dt>Nom et prénoms</dt><dd>ADANDÉ Kossi</dd></div>
+            <div><dt>Numéro de matricule</dt><dd>12 3456</dd></div>
+            <div><dt>Nom de l'époux</dt><dd class="recap-vide">Non renseigné</dd></div>
+            <div><dt>Genre</dt><dd>Masculin</dd></div>
+            <div><dt>Date de naissance</dt><dd>15/03/1985</dd></div>
+            <div><dt>Téléphone</dt><dd>01 23 45 67 89</dd></div>
+            <div><dt>Adresse électronique</dt><dd class="recap-vide">Non renseigné</dd></div>
+            <div><dt>Corps et grade</dt><dd>Instituteur</dd></div>
+            <div><dt>Statut actuel</dt><dd>Permanent</dd></div>
+            <div><dt>Ancien statut</dt><dd class="recap-vide">Non renseigné</dd></div>
+            <div><dt>Fonction</dt><dd>Enseignant</dd></div>
+            <div><dt>Date de première prise de service</dt><dd>01/10/2010</dd></div>
+            <div><dt>Date d'arrivée au poste</dt><dd>01/09/2024</dd></div>
+            <div><dt>Date d'arrivée dans le département</dt><dd>01/09/2018</dd></div>
+            <div><dt>Départements servis</dt><dd class="recap-vide">Non renseigné</dd></div>
+            <div><dt>Année d'obtention du CAP</dt><dd>2015</dd></div>
+            <div><dt>Note d'évaluation 2022</dt><dd class="recap-vide">Non renseigné</dd></div>
+            <div><dt>Note d'évaluation 2023</dt><dd class="recap-vide">Non renseigné</dd></div>
+            <div><dt>Note d'évaluation 2024</dt><dd class="recap-vide">Non renseigné</dd></div>
+            <div><dt>Observations</dt><dd class="recap-vide">Non renseigné</dd></div>
+          </dl>
+        </details>
+
+        <div class="inscription-actions">
+          <button type="button" class="bouton bouton-principal" data-action="confirmer">Confirmer</button>
+          <button type="button" class="bouton bouton-danger" data-action="rejeter">Rejeter</button>
+        </div>
+      </article>
+
+      <!-- Inscription 2 -->
+      <article class="inscription-carte" data-classe="CP">
+        <h3>BOCO Élise (exemple)</h3>
+        <p class="inscription-meta">Matricule 23 4567 · Classe déclarée : CP · Reçue le 30/11/2026</p>
+
+        <details class="fiche">
+          <summary>Voir la fiche complète</summary>
+          <dl class="recap-liste">
+            <div><dt>Nom et prénoms</dt><dd>BOCO Élise</dd></div>
+            <div><dt>Numéro de matricule</dt><dd>23 4567</dd></div>
+            <div><dt>Nom de l'époux</dt><dd>AKPONA Jean</dd></div>
+            <div><dt>Genre</dt><dd>Féminin</dd></div>
+            <div><dt>Date de naissance</dt><dd>02/07/1990</dd></div>
+            <div><dt>Téléphone</dt><dd>01 98 76 54 32</dd></div>
+            <div><dt>Adresse électronique</dt><dd>elise.boco@exemple.bj</dd></div>
+            <div><dt>Corps et grade</dt><dd>Instituteur adjoint</dd></div>
+            <div><dt>Statut actuel</dt><dd>Contractuel</dd></div>
+            <div><dt>Ancien statut</dt><dd class="recap-vide">Non renseigné</dd></div>
+            <div><dt>Fonction</dt><dd>Enseignant</dd></div>
+            <div><dt>Date de première prise de service</dt><dd>01/10/2016</dd></div>
+            <div><dt>Date d'arrivée au poste</dt><dd>01/09/2025</dd></div>
+            <div><dt>Date d'arrivée dans le département</dt><dd>01/09/2025</dd></div>
+            <div><dt>Départements servis</dt><dd class="recap-vide">Non renseigné</dd></div>
+            <div><dt>Année d'obtention du CAP</dt><dd class="recap-vide">Non renseigné</dd></div>
+            <div><dt>Note d'évaluation 2022</dt><dd class="recap-vide">Non renseigné</dd></div>
+            <div><dt>Note d'évaluation 2023</dt><dd class="recap-vide">Non renseigné</dd></div>
+            <div><dt>Note d'évaluation 2024</dt><dd class="recap-vide">Non renseigné</dd></div>
+            <div><dt>Observations</dt><dd class="recap-vide">Non renseigné</dd></div>
+          </dl>
+        </details>
+
+        <div class="inscription-actions">
+          <button type="button" class="bouton bouton-principal" data-action="confirmer">Confirmer</button>
+          <button type="button" class="bouton bouton-danger" data-action="rejeter">Rejeter</button>
+        </div>
+      </article>
+    </section>
+
+    <section aria-labelledby="titre-historique">
+      <h2 id="titre-historique">Décisions déjà prises</h2>
+      <p>Chaque décision est conservée avec son auteur, sa date et son motif.</p>
+
+      <article class="inscription-carte" style="border-left-color: #b91c1c;">
+        <h3>DOSSOU Marc (exemple)</h3>
+        <p class="inscription-meta">Matricule 34 5678 · Classe déclarée : CM2 · Décision du 28/11/2026 à 10 h 15</p>
+        <div class="inscription-actions">
+          <p class="message message-erreur"><strong>Inscription rejetée.</strong> Motif : l'agent n'est pas affecté à cette école.</p>
+        </div>
+      </article>
+
+      <article class="inscription-carte" style="border-left-color: #14532d;">
+        <h3>HOUÉDÉ Claire (exemple)</h3>
+        <p class="inscription-meta">Matricule 45 6789 · Classe déclarée : CE2 · Décision du 27/11/2026 à 16 h 40</p>
+        <div class="inscription-actions">
+          <p class="message message-succes"><strong>Inscription confirmée.</strong> L'enseignante fait partie des effectifs officiels de l'école.</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="carte" aria-labelledby="titre-limites">
+      <h2 id="titre-limites">Ce que vous ne pouvez pas faire</h2>
+      <p>Pour protéger les informations saisies par les enseignants, vous ne pouvez pas modifier une fiche. Si une information est erronée, rejetez l'inscription en indiquant le motif : l'enseignant devra soumettre une nouvelle fiche.</p>
+      <p>Votre accès est limité à votre école.</p>
+    </section>
+  </main>
+
+  <!-- Fenêtre de confirmation -->
+  <dialog id="dialogue-confirmation" aria-labelledby="titre-dialogue-confirmation">
+    <div class="dialog-contenu">
+      <h2 id="titre-dialogue-confirmation">Confirmer cette inscription ?</h2>
+      <p>Vous êtes sur le point de confirmer l'inscription de <strong data-nom></strong><span data-ligne-classe> dans la classe <strong data-classe></strong></span>.</p>
+      <p>Cette décision est enregistrée à votre nom, avec la date et l'heure. La fiche rejoindra les effectifs officiels de votre école.</p>
+      <div class="actions">
+        <button type="button" class="bouton bouton-secondaire" data-decision="annuler">Annuler</button>
+        <button type="button" class="bouton bouton-principal" data-decision="confirmer">Oui, confirmer</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Fenêtre de rejet -->
+  <dialog id="dialogue-rejet" aria-labelledby="titre-dialogue-rejet">
+    <div class="dialog-contenu">
+      <h2 id="titre-dialogue-rejet">Rejeter cette inscription ?</h2>
+      <p>Vous êtes sur le point de rejeter l'inscription de <strong data-nom></strong>.</p>
+      <p>Indiquez le motif. Il sera conservé et communiqué à l'enseignant.</p>
+
+      <div class="champ">
+        <label for="motif">Motif du rejet <span class="obligatoire">(obligatoire)</span></label>
+        <p class="aide" id="aide-motif">Exemple : l'agent n'est pas affecté à cette école ; le matricule est erroné.</p>
+        <textarea id="motif" name="motif" aria-describedby="aide-motif"></textarea>
+        <p class="erreur" role="alert" hidden></p>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="bouton bouton-secondaire" data-decision="annuler">Annuler</button>
+        <button type="button" class="bouton bouton-danger" data-decision="rejeter">Rejeter l'inscription</button>
+      </div>
+    </div>
+  </dialog>
+
+  <footer class="pied">DDEMP Ouémé — Plateforme de gestion du personnel</footer>
+
+  <script src="mockups.js"></script>
+</body>
+</html>

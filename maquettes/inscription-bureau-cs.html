@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inscription du personnel du bureau de la Circonscription scolaire — DDEMP Ouémé</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="bandeau-maquette">Maquette de démonstration — les données saisies ne sont envoyées nulle part</div>
+
+  <header class="entete">
+    <div class="entete-bandeau" aria-hidden="true"></div>
+    <div class="entete-contenu">
+      <div class="entete-republique">République du Bénin</div>
+      <div class="entete-ministere">Ministère des Enseignements Maternel et Primaire</div>
+      <div class="entete-direction">Direction Départementale des Enseignements Maternel et Primaire de l'Ouémé</div>
+    </div>
+  </header>
+
+  <main class="conteneur">
+    <h1>Inscription du personnel du bureau de la Circonscription scolaire</h1>
+    <p class="accroche">Ce formulaire est destiné aux agents qui travaillent au bureau d'une Circonscription scolaire. Comptez environ 10 minutes. Vos réponses sont enregistrées au fur et à mesure sur cet appareil.</p>
+
+    <nav class="progression" aria-label="Progression du formulaire">
+      <p class="progression-texte">Étape 1 sur 6</p>
+      <div class="progression-barre" aria-hidden="true"><div class="progression-remplissage"></div></div>
+      <ol class="progression-liste"></ol>
+    </nav>
+
+    <form id="formulaire" data-formulaire="bureau-cs" novalidate>
+      <p class="brouillon">
+        <span data-brouillon>Vos réponses sont enregistrées automatiquement sur cet appareil.</span>
+        <button type="button" class="lien-bouton" data-effacer-brouillon>Effacer mes réponses</button>
+      </p>
+
+      <!-- Étape 1 : situation -->
+      <section class="carte etape" data-titre="Votre situation">
+        <h2>Votre situation</h2>
+        <p>Indiquez votre fonction et votre circonscription scolaire.</p>
+
+        <fieldset class="groupe-choix" data-obligatoire-groupe data-message="Veuillez indiquer si vous êtes le CCS.">
+          <legend>Êtes-vous le Chef de Circonscription Scolaire (CCS) ? <span class="obligatoire">(obligatoire)</span></legend>
+          <label class="choix"><input type="radio" name="est_ccs" value="oui"><span class="choix-texte">Oui, je suis le CCS<span class="choix-aide">Je dirige la Circonscription scolaire.</span></span></label>
+          <label class="choix"><input type="radio" name="est_ccs" value="non"><span class="choix-texte">Non, je suis un autre agent du bureau<span class="choix-aide">Je travaille au bureau de la Circonscription scolaire.</span></span></label>
+        </fieldset>
+
+        <div data-afficher-si="est_ccs:oui">
+          <fieldset class="groupe-choix" data-obligatoire-groupe data-message="Veuillez indiquer si votre circonscription est déjà enregistrée.">
+            <legend>Votre circonscription est-elle déjà enregistrée dans la plateforme ? <span class="obligatoire">(obligatoire)</span></legend>
+            <p class="aide">Si vous êtes le premier CCS à vous inscrire, la réponse est « Non » : vous allez créer la circonscription.</p>
+            <label class="choix"><input type="radio" name="circo_existante" value="non"><span class="choix-texte">Non, je vais l'enregistrer<span class="choix-aide">La plateforme ne connaît pas encore ma circonscription.</span></span></label>
+            <label class="choix"><input type="radio" name="circo_existante" value="oui"><span class="choix-texte">Oui, elle existe déjà<span class="choix-aide">Un CCS l'a déjà enregistrée avant moi.</span></span></label>
+          </fieldset>
+
+          <div class="champ" data-afficher-si="circo_existante:non">
+            <label for="nouvelle_circonscription">Nom de la Circonscription scolaire <span class="obligatoire">(obligatoire)</span></label>
+            <p class="aide" id="aide-nouvelle">Saisissez le nom officiel de votre circonscription. Elle sera immédiatement disponible pour les directeurs et les enseignants.</p>
+            <input type="text" id="nouvelle_circonscription" name="nouvelle_circonscription" data-obligatoire data-message="Veuillez indiquer le nom de votre Circonscription scolaire." aria-describedby="aide-nouvelle">
+          </div>
+        </div>
+
+        <div class="champ" data-afficher-si="est_ccs:non|circo_existante:oui">
+          <label for="circonscription_id">Circonscription scolaire <span class="obligatoire">(obligatoire)</span></label>
+          <p class="aide" id="aide-circonscription">Choisissez la Circonscription scolaire dans laquelle vous travaillez.</p>
+          <select id="circonscription_id" name="circonscription_id" data-source="circonscriptions" data-obligatoire data-message="Veuillez choisir votre Circonscription scolaire." aria-describedby="aide-circonscription"></select>
+        </div>
+
+        <div class="actions">
+          <span></span>
+          <button type="button" class="bouton bouton-principal bouton-large" data-continuer>Continuer</button>
+        </div>
+      </section>
+
+      <!-- Étape 2 : identité -->
+      <section class="carte etape" data-titre="Vos informations personnelles">
+        <h2>Vos informations personnelles</h2>
+        <p>Ces informations permettent de vous identifier.</p>
+
+        <div class="champ">
+          <label for="nom_prenoms">Nom et prénoms <span class="obligatoire">(obligatoire)</span></label>
+          <p class="aide" id="aide-nom">Écrivez votre nom suivi de vos prénoms, comme sur vos documents administratifs.</p>
+          <input type="text" id="nom_prenoms" name="nom_prenoms" autocomplete="name" data-obligatoire data-message="Veuillez renseigner votre nom et vos prénoms." aria-describedby="aide-nom">
+        </div>
+
+        <div class="champ">
+          <label for="matricule">Numéro de matricule <span class="obligatoire">(obligatoire)</span></label>
+          <p class="aide" id="aide-matricule">Le numéro qui vous a été attribué par l'administration. Il sert à éviter les doublons.</p>
+          <input type="text" id="matricule" name="matricule" data-obligatoire data-message="Veuillez renseigner votre numéro de matricule." aria-describedby="aide-matricule">
+        </div>
+
+        <div class="champ">
+          <label for="nom_epoux">Nom de l'époux <span class="obligatoire">(facultatif)</span></label>
+          <p class="aide" id="aide-epoux">À renseigner seulement si vous êtes concerné.</p>
+          <input type="text" id="nom_epoux" name="nom_epoux" aria-describedby="aide-epoux">
+        </div>
+
+        <fieldset class="groupe-choix" data-obligatoire-groupe data-message="Veuillez indiquer votre genre.">
+          <legend>Genre <span class="obligatoire">(obligatoire)</span></legend>
+          <label class="choix"><input type="radio" name="genre" value="M"><span class="choix-texte">Masculin</span></label>
+          <label class="choix"><input type="radio" name="genre" value="F"><span class="choix-texte">Féminin</span></label>
+        </fieldset>
+
+        <div class="champ">
+          <label for="date_naissance">Date de naissance <span class="obligatoire">(obligatoire)</span></label>
+          <p class="aide" id="aide-naissance">Votre âge est calculé automatiquement à partir de cette date.</p>
+          <input type="date" id="date_naissance" name="date_naissance" data-max-aujourdhui data-obligatoire data-message="Veuillez renseigner votre date de naissance." aria-describedby="aide-naissance">
+        </div>
+
+        <div class="champ">
+          <label for="telephone">Téléphone <span class="obligatoire">(obligatoire)</span></label>
+          <p class="aide" id="aide-telephone">Le numéro sur lequel on peut vous joindre. Exemple : 01 23 45 67 89.</p>
+          <input type="tel" id="telephone" name="telephone" autocomplete="tel" data-obligatoire data-message="Veuillez renseigner votre numéro de téléphone." aria-describedby="aide-telephone">
+        </div>
+
+        <div class="champ">
+          <label for="email">Adresse électronique <span class="obligatoire">(facultatif)</span></label>
+          <p class="aide" id="aide-email">À renseigner si vous en avez une. Exemple : nom@domaine.bj.</p>
+          <input type="email" id="email" name="email" autocomplete="email" aria-describedby="aide-email">
+        </div>
+
+        <div class="actions">
+          <button type="button" class="bouton bouton-secondaire bouton-large" data-retour>Retour</button>
+          <button type="button" class="bouton bouton-principal bouton-large" data-continuer>Continuer</button>
+        </div>
+      </section>
+
+      <!-- Étape 3 : situation professionnelle -->
+      <section class="carte etape" data-titre="Votre situation professionnelle">
+        <h2>Votre situation professionnelle</h2>
+        <p>Ces informations figurent sur vos documents administratifs.</p>
+
+        <div class="champ">
+          <label for="corps_grade">Corps et grade <span class="obligatoire">(obligatoire)</span></label>
+          <p class="aide" id="aide-corps">Liste d'exemple : les valeurs officielles seront définies par la DDEMP.</p>
+          <select id="corps_grade" name="corps_grade" data-obligatoire data-message="Veuillez choisir votre corps et grade." aria-describedby="aide-corps">
+            <option value="">— Choisissez —</option>
+            <option value="Instituteur">Instituteur</option>
+            <option value="Instituteur adjoint">Instituteur adjoint</option>
+            <option value="Instituteur principal">Instituteur principal</option>
+            <option value="Conseiller pédagogique">Conseiller pédagogique</option>
+            <option value="Inspecteur">Inspecteur</option>
+          </select>
+        </div>
+
+        <div class="champ">
+          <label for="statut_actuel">Statut actuel <span class="obligatoire">(obligatoire)</span></label>
+          <p class="aide" id="aide-statut">Liste d'exemple : les valeurs officielles seront définies par la DDEMP.</p>
+          <select id="statut_actuel" name="statut_actuel" data-obligatoire data-message="Veuillez choisir votre statut actuel." aria-describedby="aide-statut">
+            <option value="">— Choisissez —</option>
+            <option value="Permanent">Permanent</option>
+            <option value="Contractuel">Contractuel</option>
+            <option value="Stagiaire">Stagiaire</option>
+          </select>
+        </div>
+
+        <div class="champ">
+          <label for="statut_ancien">Ancien statut <span class="obligatoire">(facultatif)</span></label>
+          <p class="aide" id="aide-ancien">À renseigner si votre statut a changé.</p>
+          <select id="statut_ancien" name="statut_ancien" aria-describedby="aide-ancien">
+            <option value="">— Aucun —</option>
+            <option value="Stagiaire">Stagiaire</option>
+            <option value="Contractuel">Contractuel</option>
+            <option value="Permanent">Permanent</option>
+          </select>
+        </div>
+
+        <div class="champ">
+          <label for="fonction">Fonction <span class="obligatoire">(obligatoire)</span></label>
+          <p class="aide" id="aide-fonction">Liste d'exemple : les valeurs officielles seront définies par la DDEMP. La fonction du CCS est remplie automatiquement.</p>
+          <select id="fonction" name="fonction" data-obligatoire data-message="Veuillez choisir votre fonction." aria-describedby="aide-fonction">
+            <option value="">— Choisissez —</option>
+            <option value="CCS">CCS — Chef de Circonscription Scolaire</option>
+            <option value="Secrétaire">Secrétaire</option>
+            <option value="Comptable">Comptable</option>
+            <option value="Agent de bureau">Agent de bureau</option>
+            <option value="Documentaliste">Documentaliste</option>
+            <option value="Chauffeur">Chauffeur</option>
+            <option value="Agent d'entretien">Agent d'entretien</option>
+          </select>
+        </div>
+
+        <div class="champ">
+          <label for="service_occupe">Service occupé <span class="obligatoire">(obligatoire, sauf pour le CCS)</span></label>
+          <p class="aide" id="aide-service">Le service dans lequel vous travaillez. Exemple : Secrétariat, Comptabilité.</p>
+          <input type="text" id="service_occupe" name="service_occupe" data-obligatoire-si="est_ccs:non" data-message="Veuillez indiquer le service dans lequel vous travaillez." aria-describedby="aide-service">
+        </div>
+
+        <div class="actions">
+          <button type="button" class="bouton bouton-secondaire bouton-large" data-retour>Retour</button>
+          <button type="button" class="bouton bouton-principal bouton-large" data-continuer>Continuer</button>
+        </div>
+      </section>
+
+      <!-- Étape 4 : dates et anciennetés -->
+      <section class="carte etape" data-titre="Vos dates et anciennetés">
+        <h2>Vos dates et anciennetés</h2>
+        <p>Indiquez les dates qui figurent sur vos documents administratifs. Les anciennetés sont calculées automatiquement.</p>
+
+        <div class="champ">
+          <label for="date_premiere_prise_service">Date de première prise de service <span class="obligatoire">(obligatoire)</span></label>
+          <p class="aide" id="aide-premiere">La date à laquelle vous avez commencé à travailler dans l'administration.</p>
+          <input type="date" id="date_premiere_prise_service" name="date_premiere_prise_service" data-obligatoire data-message="Veuillez renseigner la date de votre première prise de service." data-apres-de="date_naissance" data-message-apres="La date de première prise de service doit être postérieure à votre date de naissance." aria-describedby="aide-premiere">
+        </div>
+
+        <div class="champ">
+          <label for="date_arrivee_poste">Date d'arrivée au poste <span class="obligatoire">(obligatoire)</span></label>
+          <p class="aide" id="aide-poste">La date à laquelle vous avez pris votre poste actuel.</p>
+          <input type="date" id="date_arrivee_poste" name="date_arrivee_poste" data-obligatoire data-message="Veuillez renseigner la date d'arrivée au poste." data-apres-ou-egal-de="date_premiere_prise_service" data-message-apres="La date d'arrivée au poste ne peut pas être antérieure à la première prise de service." aria-describedby="aide-poste">
+        </div>
+
+        <div class="champ">
+          <label for="date_arrivee_departement">Date d'arrivée dans le département <span class="obligatoire">(obligatoire)</span></label>
+          <p class="aide" id="aide-departement">La date à laquelle vous êtes arrivé dans le département de l'Ouémé.</p>
+          <input type="date" id="date_arrivee_departement" name="date_arrivee_departement" data-obligatoire data-message="Veuillez renseigner la date d'arrivée dans le département." data-apres-de="date_naissance" data-message-apres="La date d'arrivée dans le département doit être postérieure à votre date de naissance." aria-describedby="aide-departement">
+        </div>
+
+        <div class="calculs">
+          <h3>Informations calculées automatiquement</h3>
+          <p>Calculées au <span data-calcul="date_reference"></span>, à partir des dates que vous avez saisies.</p>
+          <dl>
+            <div><dt>Âge <span class="badge-calcule">Calculé</span></dt><dd data-calcul="age"></dd></div>
+            <div><dt>Ancienneté générale <span class="badge-calcule">Calculé</span></dt><dd data-calcul="anciennete_generale"></dd></div>
+            <div><dt>Ancienneté dans le département <span class="badge-calcule">Calculé</span></dt><dd data-calcul="anciennete_departement"></dd></div>
+            <div><dt>Ancienneté au poste <span class="badge-calcule">Calculé</span></dt><dd data-calcul="anciennete_poste"></dd></div>
+            <div><dt>Date prévisionnelle de retraite <span class="badge-calcule">Calculé</span></dt><dd data-calcul="date_retraite"></dd></div>
+          </dl>
+        </div>
+
+        <div class="champ">
+          <label for="departements_servis">Départements servis <span class="obligatoire">(facultatif)</span></label>
+          <p class="aide" id="aide-departements">Les autres départements dans lesquels vous avez travaillé.</p>
+          <input type="text" id="departements_servis" name="departements_servis" aria-describedby="aide-departements">
+        </div>
+
+        <div class="champ">
+          <label for="annee_cap">Année d'obtention du CAP <span class="obligatoire">(facultatif)</span></label>
+          <p class="aide" id="aide-cap">CAP : Certificat d'Aptitude Pédagogique. À renseigner si vous l'avez obtenu. Exemple : 2015.</p>
+          <input type="number" id="annee_cap" name="annee_cap" min="1960" max="2026" inputmode="numeric" aria-describedby="aide-cap">
+        </div>
+
+        <div class="actions">
+          <button type="button" class="bouton bouton-secondaire bouton-large" data-retour>Retour</button>
+          <button type="button" class="bouton bouton-principal bouton-large" data-continuer>Continuer</button>
+        </div>
+      </section>
+
+      <!-- Étape 5 : évaluations et observations -->
+      <section class="carte etape" data-titre="Vos évaluations et observations">
+        <h2>Vos évaluations et observations</h2>
+        <p>Ces informations sont facultatives. Vous pouvez passer à l'étape suivante sans les remplir.</p>
+
+        <div class="message message-info">
+          <strong>Format des notes à confirmer</strong>
+          <p>Le cahier de contrôle prévoit les notes des années 2022, 2023 et 2024. La manière de les saisir (note chiffrée ou mention) sera précisée par la DDEMP.</p>
+        </div>
+
+        <div class="champ">
+          <label for="note_2022">Note d'évaluation 2022 <span class="obligatoire">(facultatif)</span></label>
+          <input type="text" id="note_2022" name="note_2022">
+        </div>
+
+        <div class="champ">
+          <label for="note_2023">Note d'évaluation 2023 <span class="obligatoire">(facultatif)</span></label>
+          <input type="text" id="note_2023" name="note_2023">
+        </div>
+
+        <div class="champ">
+          <label for="note_2024">Note d'évaluation 2024 <span class="obligatoire">(facultatif)</span></label>
+          <input type="text" id="note_2024" name="note_2024">
+        </div>
+
+        <div class="champ">
+          <label for="observations">Observations <span class="obligatoire">(facultatif)</span></label>
+          <p class="aide" id="aide-observations">Ajoutez ici toute information que vous jugez utile.</p>
+          <textarea id="observations" name="observations" aria-describedby="aide-observations"></textarea>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="bouton bouton-secondaire bouton-large" data-retour>Retour</button>
+          <button type="button" class="bouton bouton-principal bouton-large" data-continuer>Continuer</button>
+        </div>
+      </section>
+
+      <!-- Étape 6 : vérification -->
+      <section class="carte etape" data-titre="Vérification" data-etape-recap>
+        <h2>Vérification de votre fiche</h2>
+        <p>Relisez vos informations. Pour corriger, utilisez le bouton « Modifier » de la section concernée.</p>
+
+        <div class="recap-section">
+          <div class="recap-entete">
+            <h3>Votre situation</h3>
+            <button type="button" class="bouton-modifier" data-aller-etape="0">Modifier</button>
+          </div>
+          <dl class="recap-liste">
+            <div><dt>Fonction</dt><dd data-recap="est_ccs"></dd></div>
+            <div data-afficher-si="circo_existante:non"><dt>Circonscription scolaire</dt><dd data-recap="nouvelle_circonscription"></dd></div>
+            <div data-afficher-si="est_ccs:non|circo_existante:oui"><dt>Circonscription scolaire</dt><dd data-recap="circonscription_id"></dd></div>
+          </dl>
+        </div>
+
+        <div class="recap-section">
+          <div class="recap-entete">
+            <h3>Vos informations personnelles</h3>
+            <button type="button" class="bouton-modifier" data-aller-etape="1">Modifier</button>
+          </div>
+          <dl class="recap-liste">
+            <div><dt>Nom et prénoms</dt><dd data-recap="nom_prenoms"></dd></div>
+            <div><dt>Numéro de matricule</dt><dd data-recap="matricule"></dd></div>
+            <div><dt>Nom de l'époux</dt><dd data-recap="nom_epoux"></dd></div>
+            <div><dt>Genre</dt><dd data-recap="genre"></dd></div>
+            <div><dt>Date de naissance</dt><dd data-recap="date_naissance"></dd></div>
+            <div><dt>Téléphone</dt><dd data-recap="telephone"></dd></div>
+            <div><dt>Adresse électronique</dt><dd data-recap="email"></dd></div>
+          </dl>
+        </div>
+
+        <div class="recap-section">
+          <div class="recap-entete">
+            <h3>Votre situation professionnelle</h3>
+            <button type="button" class="bouton-modifier" data-aller-etape="2">Modifier</button>
+          </div>
+          <dl class="recap-liste">
+            <div><dt>Corps et grade</dt><dd data-recap="corps_grade"></dd></div>
+            <div><dt>Statut actuel</dt><dd data-recap="statut_actuel"></dd></div>
+            <div><dt>Ancien statut</dt><dd data-recap="statut_ancien"></dd></div>
+            <div><dt>Fonction</dt><dd data-recap="fonction"></dd></div>
+            <div><dt>Service occupé</dt><dd data-recap="service_occupe"></dd></div>
+          </dl>
+        </div>
+
+        <div class="recap-section">
+          <div class="recap-entete">
+            <h3>Vos dates et anciennetés</h3>
+            <button type="button" class="bouton-modifier" data-aller-etape="3">Modifier</button>
+          </div>
+          <dl class="recap-liste">
+            <div><dt>Date de première prise de service</dt><dd data-recap="date_premiere_prise_service"></dd></div>
+            <div><dt>Date d'arrivée au poste</dt><dd data-recap="date_arrivee_poste"></dd></div>
+            <div><dt>Date d'arrivée dans le département</dt><dd data-recap="date_arrivee_departement"></dd></div>
+            <div><dt>Départements servis</dt><dd data-recap="departements_servis"></dd></div>
+            <div><dt>Année d'obtention du CAP</dt><dd data-recap="annee_cap"></dd></div>
+          </dl>
+        </div>
+
+        <div class="recap-section">
+          <div class="recap-entete">
+            <h3>Vos évaluations et observations</h3>
+            <button type="button" class="bouton-modifier" data-aller-etape="4">Modifier</button>
+          </div>
+          <dl class="recap-liste">
+            <div><dt>Note d'évaluation 2022</dt><dd data-recap="note_2022"></dd></div>
+            <div><dt>Note d'évaluation 2023</dt><dd data-recap="note_2023"></dd></div>
+            <div><dt>Note d'évaluation 2024</dt><dd data-recap="note_2024"></dd></div>
+            <div><dt>Observations</dt><dd data-recap="observations"></dd></div>
+          </dl>
+        </div>
+
+        <fieldset class="groupe-choix" data-obligatoire-groupe data-message="Veuillez cocher la case pour confirmer que vos informations sont exactes.">
+          <legend>Confirmation <span class="obligatoire">(obligatoire)</span></legend>
+          <label class="choix"><input type="checkbox" name="declaration" value="oui"><span class="choix-texte">Je confirme que les informations de cette fiche sont exactes.</span></label>
+        </fieldset>
+
+        <div class="actions">
+          <button type="button" class="bouton bouton-secondaire bouton-large" data-retour>Retour</button>
+          <button type="button" class="bouton bouton-principal bouton-large" data-envoyer>Enregistrer mes informations</button>
+        </div>
+      </section>
+
+      <!-- Confirmation -->
+      <section class="carte etape confirmation" data-confirmation>
+        <div class="confirmation-icone" aria-hidden="true">✓</div>
+        <h2>Votre fiche a bien été enregistrée</h2>
+        <p data-afficher-si="est_ccs:oui">Votre Circonscription scolaire est enregistrée. Votre fiche est en attente de vérification par le service RH de la DDEMP.</p>
+        <p data-afficher-si="est_ccs:non">Votre fiche est en attente de vérification par le Chef de Circonscription Scolaire.</p>
+
+        <p>Numéro de votre fiche :</p>
+        <div class="reference" data-reference>DDEMP-2026-000000</div>
+
+        <div data-afficher-si="est_ccs:oui">
+          <div class="message message-info">
+            <strong>Créer votre accès personnel</strong>
+            <p>Pour consulter le personnel et les écoles de votre Circonscription scolaire, créez votre accès. Il sera activé dès que le service RH aura confirmé votre fiche.</p>
+          </div>
+
+          <div data-formulaire-compte>
+            <div class="champ">
+              <label for="email_compte">Adresse électronique <span class="obligatoire">(obligatoire)</span></label>
+              <p class="aide" id="aide-email-compte">Cette adresse vous servira à vous connecter.</p>
+              <input type="email" id="email_compte" name="email_compte" autocomplete="username" aria-describedby="aide-email-compte">
+            </div>
+
+            <div class="champ">
+              <label for="mot_de_passe">Mot de passe <span class="obligatoire">(obligatoire)</span></label>
+              <p class="aide" id="aide-mot-de-passe">Choisissez au moins 8 caractères.</p>
+              <input type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="new-password" aria-describedby="aide-mot-de-passe">
+            </div>
+
+            <div class="champ">
+              <label for="mot_de_passe_confirmation">Confirmez le mot de passe <span class="obligatoire">(obligatoire)</span></label>
+              <input type="password" id="mot_de_passe_confirmation" name="mot_de_passe_confirmation" autocomplete="new-password">
+            </div>
+
+            <button type="button" class="bouton bouton-principal bouton-large" data-creer-compte>Créer mon accès</button>
+          </div>
+
+          <div class="message message-succes" data-message-compte hidden>
+            <strong>Votre accès est créé.</strong>
+            <p>Il sera activé dès que le service RH aura confirmé votre fiche. En cas d'oubli du mot de passe, adressez-vous au service RH.</p>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="bouton bouton-secondaire bouton-large" onclick="window.print()">Imprimer ce récépissé</button>
+          <a class="bouton bouton-principal bouton-large" href="index.html">Retour à l'accueil</a>
+        </div>
+      </section>
+
+    </form>
+  </main>
+
+  <footer class="pied">DDEMP Ouémé — Plateforme de gestion du personnel</footer>
+
+  <script src="mockups.js"></script>
+</body>
+</html>
