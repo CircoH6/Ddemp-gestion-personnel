@@ -3,19 +3,15 @@
     <div class="card">
       <h2 class="text-lg font-semibold text-benne-green mb-4">Effectifs officiels</h2>
       <p class="text-sm text-gray-600 mb-4">
-        Consultez les fiches de personnel validées. Seuls les agents de votre périmètre sont visibles.
+        Consultez les fiches de personnel validées. Seuls les agents de votre périmètre sont visibles
+        (règles d'accès appliquées par la base de données).
       </p>
 
-      <div class="flex gap-2 mb-4">
-        <select v-model="filtrePerimetre" class="input-field">
-          <option value="tout">Tout le département</option>
-          <option value="circonscription">Ma circonscription</option>
-          <option value="ecole">Mon école</option>
-        </select>
-        <button class="btn-secondary text-sm" @click="chargerEffectifs">Actualiser</button>
+      <div v-if="!isAuthenticated" class="bg-gray-50 border border-gray-200 rounded-md p-4 text-sm text-gray-600">
+        Connectez-vous pour consulter les effectifs.
       </div>
 
-      <div v-if="chargement" class="text-center py-4 text-gray-500 text-sm">
+      <div v-else-if="chargement" class="text-center py-4 text-gray-500 text-sm">
         Chargement...
       </div>
 
@@ -28,6 +24,9 @@
       </div>
 
       <table v-else class="w-full text-sm border-collapse border border-gray-200">
+        <caption class="text-left px-3 py-2 text-sm font-medium text-gray-600">
+          {{ totalEffectifs }} agent{{ totalEffectifs > 1 ? 's' : '' }} trouvé{{ totalEffectifs > 1 ? 's' : '' }}
+        </caption>
         <thead>
           <tr class="bg-gray-50">
             <th class="px-3 py-2 text-left border-b border-gray-200 text-gray-600">Nom et prénoms</th>
@@ -40,7 +39,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="agent in effectifs" :key="agent.id" class="border-b border-gray-100">
+          <tr v-for="agent in effectifs" :key="agent.id" class="border-b border-gray-100 hover:bg-gray-50">
             <td class="px-3 py-2">{{ agent.nom_prenoms }}</td>
             <td class="px-3 py-2">{{ agent.matricule }}</td>
             <td class="px-3 py-2">{{ agent.corps_grade }}</td>
@@ -56,8 +55,11 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, watch, computed } from 'vue';
 import { supabase } from '../lib/supabase';
+import { useAuth } from '../stores/auth';
+
+const { isAuthenticated } = useAuth();
 
 const filtrePerimetre = ref('tout');
 const effectifs = ref([]);
@@ -65,6 +67,12 @@ const chargement = ref(false);
 const erreur = ref(null);
 
 async function chargerEffectifs() {
+  if (!isAuthenticated.value) {
+    effectifs.value = [];
+    chargement.value = false;
+    return;
+  }
+
   chargement.value = true;
   erreur.value = null;
 
@@ -84,7 +92,14 @@ async function chargerEffectifs() {
   }
 }
 
+const totalEffectifs = computed(() => effectifs.value.length);
+
 onMounted(() => {
+  chargerEffectifs();
+});
+
+// Recharger quand l'authentification change
+watch(() => isAuthenticated.value, () => {
   chargerEffectifs();
 });
 </script>

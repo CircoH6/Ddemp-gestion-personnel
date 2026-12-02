@@ -15,46 +15,92 @@
       </div>
     </header>
 
-    <nav class="nav bg-white border-b border-gray-200">
-      <div class="container mx-auto px-4">
-        <div class="flex gap-4 py-3 overflow-x-auto">
-          <button
-            v-for="item in navItems"
-            :key="item.id"
-            :class="[
-              'px-3 py-2 rounded-md text-sm font-medium transition-colors',
-              activeView === item.id ? 'bg-blue-50 text-blue-700 border-b-2 border-blue-600' : 'text-gray-600 hover:bg-gray-50',
-            ]"
-            @click="activeView = item.id"
-          >
-            {{ item.label }}
-          </button>
+    <!-- Authentification requise -->
+    <div v-if="chargementAuth" class="flex items-center justify-center h-96">
+      <p class="text-sm text-gray-500">Chargement de la session...</p>
+    </div>
+
+    <div v-else-if="!isAuthenticated">
+      <nav class="nav bg-white border-b border-gray-200">
+        <div class="container mx-auto px-4 py-3">
+          <router-link to="/login" class="btn-secondary text-sm">Se connecter</router-link>
         </div>
-      </div>
-    </nav>
+      </nav>
+      <main class="container mx-auto px-4 py-8 max-w-md">
+        <LoginView />
+      </main>
+    </div>
 
-    <main class="container mx-auto px-4 py-8 max-w-4xl">
-      <component :is="currentComponent" />
-    </main>
+    <div v-else>
+      <nav class="nav bg-white border-b border-gray-200 sticky top-0 z-10">
+        <div class="container mx-auto px-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <span class="text-sm font-medium text-gray-600">
+                {{ userEmail }} ({{ roleLabel }})
+              </span>
+              <button
+                @click="deconnexion"
+                class="text-sm text-red-600 hover:text-red-700 underline"
+              >
+                Déconnexion
+              </button>
+            </div>
 
-    <footer class="mt-12 pt-6 border-t border-gray-200">
-      <div class="container mx-auto px-4 text-center text-xs text-gray-500">
-        © 2026 DDEMP Ouémé — Plateforme de gestion du personnel
-      </div>
-    </footer>
+            <div class="flex gap-2">
+              <button
+                v-for="item in navItems"
+                :key="item.id"
+                :class="[
+                  'px-3 py-2 rounded-md text-sm font-medium transition-colors',
+                  activeView === item.id ? 'bg-blue-50 text-blue-700 border-b-2 border-blue-600' : 'text-gray-600 hover:bg-gray-50',
+                ]"
+                @click="activeView = item.id"
+                v-if="item.roles.includes(role) || item.roles.includes('tous')"
+              >
+                {{ item.label }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      <main class="container mx-auto px-4 py-8 max-w-4xl">
+        <component :is="currentComponent" />
+      </main>
+
+      <footer class="mt-12 pt-6 border-t border-gray-200">
+        <div class="container mx-auto px-4 text-center text-xs text-gray-500">
+          © 2026 DDEMP Ouémé — Plateforme de gestion du personnel
+        </div>
+      </footer>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue';
+import { useAuth } from './stores/auth';
+import LoginView from './views/LoginView.vue';
 import HomeView from './views/HomeView.vue';
 import InscriptionView from './views/InscriptionView.vue';
 import EffectifsView from './views/EffectifsView.vue';
+import RHView from './views/RHView.vue';
+
+const { user, role, actif, chargement: chargementAuth, login, logout, getSession, isAuthenticated, isRh, isCcs, isDirecteur } = useAuth();
+
+const roleLabel = computed(() => {
+  const labels = { rh: 'Agent RH', ccs: 'CCS', directeur: 'Directeur d\'école' };
+  return labels[role.value] || 'Utilisateur';
+});
+
+const userEmail = computed(() => user.value?.email || '');
 
 const navItems = [
-  { id: 'home', label: 'Accueil' },
-  { id: 'inscription', label: 'Inscription' },
-  { id: 'effectifs', label: 'Effectifs' },
+  { id: 'home', label: 'Accueil', roles: ['tous'] },
+  { id: 'inscription', label: 'Inscription', roles: ['tous'] },
+  { id: 'effectifs', label: 'Effectifs', roles: ['rh', 'ccs', 'directeur'] },
+  { id: 'rh', label: 'Administration RH', roles: ['rh'] },
 ];
 
 const activeView = ref('home');
@@ -64,9 +110,18 @@ const currentComponent = computed(() => {
     case 'home': return HomeView;
     case 'inscription': return InscriptionView;
     case 'effectifs': return EffectifsView;
+    case 'rh': return RHView;
     default: return HomeView;
   }
 });
+
+async function deconnexion() {
+  await logout();
+  activeView.value = 'home';
+}
+
+// Initialiser la session au chargement
+getSession();
 </script>
 
 <style scoped>
