@@ -1,56 +1,92 @@
 <template>
-  <div class="space-y-6">
-    <div class="card">
-      <h2 class="text-lg font-semibold text-benne-green mb-4">Effectifs officiels</h2>
-      <p class="text-sm text-gray-600 mb-4">
-        Consultez les fiches de personnel validées. Seuls les agents de votre périmètre sont visibles
-        (règles d'accès appliquées par la base de données).
-      </p>
+  <div class="space-y-8">
 
-      <div v-if="!isAuthenticated" class="bg-gray-50 border border-gray-200 rounded-md p-4 text-sm text-gray-600">
-        Connectez-vous pour consulter les effectifs.
+    <!-- ========== EN-TÊTE DE SECTION ========== -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-2">
+      <div>
+        <h2 class="text-page-title font-semibold text-text-primary">Effectifs du personnel</h2>
+        <p class="text-text-secondary text-base">
+          Consultez les fiches de personnel validées. Seuls les agents de votre périmètre sont visibles.
+        </p>
       </div>
 
-      <div v-else-if="chargement" class="text-center py-4 text-gray-500 text-sm">
-        Chargement...
+      <div class="flex gap-3">
+        <select
+          v-model="filtrePerimetre"
+          class="input-field w-auto max-w-xs"
+          @change="chargerEffectifs"
+        >
+          <option value="tout">Tout le périmètre</option>
+          <option value="ecole">Mon école</option>
+        </select>
+        <button
+          @click="chargerEffectifs"
+          class="btn-secondary px-5 py-3"
+        >
+          Actualiser
+        </button>
       </div>
-
-      <div v-else-if="erreur" class="bg-red-50 border border-red-200 rounded-md p-4 text-sm text-red-700">
-        {{ erreur }}
-      </div>
-
-      <div v-else-if="effectifs.length === 0" class="text-center py-8 text-gray-500">
-        Aucun agent trouvé pour ce périmètre.
-      </div>
-
-      <table v-else class="w-full text-sm border-collapse border border-gray-200">
-        <caption class="text-left px-3 py-2 text-sm font-medium text-gray-600">
-          {{ totalEffectifs }} agent{{ totalEffectifs > 1 ? 's' : '' }} trouvé{{ totalEffectifs > 1 ? 's' : '' }}
-        </caption>
-        <thead>
-          <tr class="bg-gray-50">
-            <th class="px-3 py-2 text-left border-b border-gray-200 text-gray-600">Nom et prénoms</th>
-            <th class="px-3 py-2 text-left border-b border-gray-200 text-gray-600">Matricule</th>
-            <th class="px-3 py-2 text-left border-b border-gray-200 text-gray-600">Corps et grade</th>
-            <th class="px-3 py-2 text-left border-b border-gray-200 text-gray-600">Fonction</th>
-            <th class="px-3 py-2 text-left border-b border-gray-200 text-gray-600">École</th>
-            <th class="px-3 py-2 text-left border-b border-gray-200 text-gray-600">Âge</th>
-            <th class="px-3 py-2 text-left border-b border-gray-200 text-gray-600">Retraite</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="agent in effectifs" :key="agent.id" class="border-b border-gray-100 hover:bg-gray-50">
-            <td class="px-3 py-2">{{ agent.nom_prenoms }}</td>
-            <td class="px-3 py-2">{{ agent.matricule }}</td>
-            <td class="px-3 py-2">{{ agent.corps_grade }}</td>
-            <td class="px-3 py-2">{{ agent.fonction }}</td>
-            <td class="px-3 py-2">{{ agent.ecole_nom || 'Bureau CS' }}</td>
-            <td class="px-3 py-2">{{ agent.age }}</td>
-            <td class="px-3 py-2">{{ agent.date_retraite || 'Non calculée' }}</td>
-          </tr>
-        </tbody>
-      </table>
     </div>
+
+    <!-- ========== ÉTATS ========== -->
+    <div v-if="!isAuthenticated" class="alert alert-info">
+      Connectez-vous pour consulter les effectifs.
+    </div>
+
+    <div v-else-if="chargement" class="flex items-center justify-center py-12">
+      <p class="text-text-secondary text-base">Chargement des effectifs&hellip;</p>
+    </div>
+
+    <div v-else-if="erreur" class="alert alert-error">
+      {{ erreur }}
+    </div>
+
+    <div v-else-if="effectifs.length === 0" class="card p-12 text-center">
+      <p class="text-2xl mb-3">📭</p>
+      <h3 class="text-section-title font-semibold text-text-primary mb-2">Aucun agent trouvé</h3>
+      <p class="text-text-secondary text-base">
+        Aucun personnel ne correspond à votre périmètre actuel.
+      </p>
+    </div>
+
+    <!-- ========== TABLEAU ========== -->
+    <table v-else class="table">
+      <caption class="text-left px-4 py-3 text-label font-semibold text-text-secondary bg-background-secondary">
+        {{ totalEffectifs }} agent{{ totalEffectifs > 1 ? 's' : '' }}
+      </caption>
+      <thead>
+        <tr>
+          <th>Nom et prénoms</th>
+          <th class="w-48">Matricule</th>
+          <th class="w-56">Corps et grade</th>
+          <th class="w-48">Fonction</th>
+          <th class="w-56">École</th>
+          <th class="w-32 text-center">Âge</th>
+          <th class="w-48 text-center">Retraite</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="agent in effectifs" :key="agent.id">
+          <td class="font-medium text-text-primary">{{ agent.nom_prenoms }}</td>
+          <td class="text-text-secondary">{{ agent.matricule }}</td>
+          <td class="text-text-secondary">{{ agent.corps_grade }}</td>
+          <td class="text-text-secondary">{{ agent.fonction }}</td>
+          <td class="text-text-secondary">{{ agent.ecole_nom || 'Bureau CS' }}</td>
+          <td class="text-center font-medium">{{ agent.age }}</td>
+          <td class="text-center">
+            <span
+              :class="[
+                'badge',
+                agent.date_retraite ? 'badge-confirmee' : 'badge-en-attente',
+              ]"
+            >
+              {{ agent.date_retraite || 'Non calculée' }}
+            </span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
   </div>
 </template>
 
@@ -77,7 +113,6 @@ async function chargerEffectifs() {
   erreur.value = null;
 
   try {
-    // Lecture via la vue v_personnel avec les règles RLS appliquées
     const { data, error } = await supabase
       .from('v_personnel')
       .select('*')
@@ -98,7 +133,6 @@ onMounted(() => {
   chargerEffectifs();
 });
 
-// Recharger quand l'authentification change
 watch(() => isAuthenticated.value, () => {
   chargerEffectifs();
 });

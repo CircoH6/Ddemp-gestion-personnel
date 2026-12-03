@@ -1,45 +1,67 @@
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-gray-50">
-    <div class="card w-full max-w-md">
-      <div class="text-center mb-6">
-        <div class="text-benne-green text-2xl font-bold mb-2">DDEMP Ouémé</div>
-        <p class="text-sm text-gray-600">Connexion à la plateforme de gestion du personnel</p>
+  <div class="min-h-screen bg-background flex items-center justify-center px-4">
+    <div class="w-full max-w-md">
+      <!-- En-tête de connexion -->
+      <div class="text-center mb-10">
+        <div class="w-12 h-12 rounded-md bg-primary flex items-center justify-center text-white text-lg font-semibold mx-auto mb-4">
+          D
+        </div>
+        <h1 class="text-page-title font-semibold text-text-primary mb-2">Connexion</h1>
+        <p class="text-text-secondary text-base">
+          Accédez à votre espace de gestion du personnel DDEMP Ouémé.
+        </p>
       </div>
 
-      <form @submit.prevent="connexion" class="space-y-4">
+      <!-- Formulaire de connexion -->
+      <form @submit.prevent="connexion" class="space-y-5">
         <div>
-          <label class="label-field">Adresse électronique</label>
+          <label class="label-field champ-requis">Adresse électronique</label>
           <input
             type="email"
             v-model="credentials.email"
             class="input-field"
             placeholder="nom@exemple.bj"
             required
+            autocomplete="email"
           />
         </div>
 
         <div>
-          <label class="label-field">Mot de passe</label>
+          <label class="label-field champ-requis">Mot de passe</label>
           <input
             type="password"
             v-model="credentials.password"
             class="input-field"
             required
+            autocomplete="current-password"
           />
         </div>
 
-        <button type="submit" class="btn-primary w-full" :disabled="chargement">
-          Se connecter
+        <button
+          type="submit"
+          class="btn-large"
+          :disabled="chargement"
+        >
+          {{ chargement ? 'Connexion en cours&hellip;' : 'Se connecter' }}
         </button>
       </form>
 
-      <div v-if="erreur" class="mt-4 p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700">
+      <!-- Messages -->
+      <div v-if="erreur" class="alert alert-error mt-6">
         {{ erreur }}
       </div>
 
-      <div v-if="infoCompte" class="mt-6 pt-6 border-t border-gray-200 text-sm text-gray-600">
-        <p>Si vous n'avez pas encore de compte, commencez par <a href="#" class="text-blue-600 hover:underline">s'inscrire via un lien public</a>.</p>
-        <p class="mt-2">En cas d'oubli de mot de passe, adressez-vous au RH.</p>
+      <!-- Informations complémentaires -->
+      <div class="mt-10 pt-8 border-t border-border">
+        <p class="text-text-secondary text-base mb-4">
+          Vous n'avez pas encore de compte ?
+        </p>
+        <p class="text-text-secondary text-base mb-6">
+          Commencez par <button @click="allerInscription" class="font-medium text-primary underline hover:text-primary-hover">s'inscrire via un lien public</button> transmis par votre CCS ou le RH.
+        </p>
+        <p class="text-text-secondary text-base">
+          En cas d'oubli de mot de passe, adressez-vous à l'agent RH de votre circonscription.
+        </p>
       </div>
     </div>
   </div>
@@ -50,6 +72,7 @@ import { ref } from 'vue';
 import { useAuth } from '../stores/auth';
 
 const { login, chargement } = useAuth();
+const emit = defineEmits(['aller-inscription']);
 
 const credentials = ref({
   email: '',
@@ -57,7 +80,6 @@ const credentials = ref({
 });
 
 const erreur = ref(null);
-const infoCompte = ref(true);
 
 async function connexion() {
   erreur.value = null;
@@ -65,5 +87,9 @@ async function connexion() {
   if (error) {
     erreur.value = error.message;
   }
+}
+
+function allerInscription() {
+  emit('aller-inscription');
 }
 </script>

@@ -1,80 +1,98 @@
 <template>
-  <div class="app">
-    <!-- En-tête avec les couleurs du drapeau béninois -->
-    <header class="header">
-      <div class="flag-band flag-green"></div>
-      <div class="flag-band flag-yellow"></div>
-      <div class="flag-band flag-red"></div>
-      <div class="container mx-auto px-4">
-        <h1 class="text-benne-green text-2xl font-bold tracking-wide">
-          Gestion du personnel — DDEMP Ouémé
-        </h1>
-        <p class="text-sm text-gray-600 mt-1">
-          Direction Départementale des Enseignements Maternel et Primaire — Ouémé
-        </p>
+  <div class="app min-h-screen flex flex-col bg-background">
+
+    <!-- ========== BARRE D'EN-TÊTE ========== -->
+    <header class="bg-surface border-b border-border px-6 py-4 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-md bg-primary flex items-center justify-center text-white text-sm font-semibold">
+          D
+        </div>
+        <div>
+          <h1 class="text-label font-semibold text-text-primary leading-tight">DDEMP Ouémé</h1>
+          <p class="text-xs text-text-secondary">Gestion du personnel — Direction Départementale des Enseignements Maternel et Primaire</p>
+        </div>
+      </div>
+
+      <div v-if="!isAuthenticated" class="ml-4">
+        <button
+          @click="allerVersLogin"
+          class="btn-secondary px-5 py-2.5 text-base"
+        >
+          Se connecter
+        </button>
+      </div>
+
+      <div v-else class="ml-6 flex items-center gap-4">
+        <div class="text-right hidden md:block">
+          <p class="text-base font-medium text-text-primary">{{ userEmail }}</p>
+          <p class="text-xs text-text-secondary">{{ roleLabel }}</p>
+        </div>
+        <button
+          @click="deconnexion"
+          class="btn-secondary px-5 py-2.5 text-base text-error hover:bg-error-bg"
+        >
+          Déconnexion
+        </button>
       </div>
     </header>
 
-    <!-- Authentification requise -->
-    <div v-if="chargementAuth" class="flex items-center justify-center h-96">
-      <p class="text-sm text-gray-500">Chargement de la session...</p>
+    <!-- ========== CHARGEMENT DE SESSION ========== -->
+    <div v-if="chargementAuth" class="flex-1 flex items-center justify-center">
+      <p class="text-text-secondary text-base">Chargement de la session&hellip;</p>
     </div>
 
-    <div v-else-if="!isAuthenticated">
-      <nav class="nav bg-white border-b border-gray-200">
-        <div class="container mx-auto px-4 py-3">
-          <router-link to="/login" class="btn-secondary text-sm">Se connecter</router-link>
+    <!-- ========== PAGE DE CONNEXION OU INSCRIPTION PUBLIQUE ========== -->
+    <div v-else-if="!isAuthenticated && !vuePublique" class="flex-1 flex items-center justify-center bg-background px-4">
+      <LoginView @aller-inscription="vuePublique = true" />
+    </div>
+
+    <div v-else-if="!isAuthenticated && vuePublique" class="flex-1 px-4">
+      <InscriptionView />
+    </div>
+
+    <!-- ========== APPLICATION AUTHENTIFIÉE ========== -->
+    <div v-else class="flex flex-1">
+
+      <!-- Navigation latérale -->
+      <nav class="w-64 bg-surface border-r border-border shrink-0 flex flex-col">
+        <div class="p-6 border-b border-border">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-text-secondary">Navigation</h2>
         </div>
-      </nav>
-      <main class="container mx-auto px-4 py-8 max-w-md">
-        <LoginView />
-      </main>
-    </div>
 
-    <div v-else>
-      <nav class="nav bg-white border-b border-gray-200 sticky top-0 z-10">
-        <div class="container mx-auto px-4">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <span class="text-sm font-medium text-gray-600">
-                {{ userEmail }} ({{ roleLabel }})
-              </span>
-              <button
-                @click="deconnexion"
-                class="text-sm text-red-600 hover:text-red-700 underline"
-              >
-                Déconnexion
-              </button>
-            </div>
+        <ul class="flex-1 overflow-y-auto">
+          <li v-for="item in navItems" :key="item.id" v-if="item.roles.includes(role) || item.roles.includes('tous')">
+            <button
+              @click="activeView = item.id"
+              :class="[
+                'flex items-center gap-3 px-6 py-3.5 text-base transition-colors',
+                activeView === item.id
+                  ? 'bg-primary/10 text-primary border-r-3 border-primary'
+                  : 'text-text-secondary hover:bg-background-secondary hover:text-text-primary',
+              ]"
+              role="menuitem"
+            >
+              <span :class="item.icon" class="w-5 h-5 shrink-0 text-text-secondary"></span>
+              <span>{{ item.label }}</span>
+            </button>
+          </li>
+        </ul>
 
-            <div class="flex gap-2">
-              <button
-                v-for="item in navItems"
-                :key="item.id"
-                :class="[
-                  'px-3 py-2 rounded-md text-sm font-medium transition-colors',
-                  activeView === item.id ? 'bg-blue-50 text-blue-700 border-b-2 border-blue-600' : 'text-gray-600 hover:bg-gray-50',
-                ]"
-                @click="activeView = item.id"
-                v-if="item.roles.includes(role) || item.roles.includes('tous')"
-              >
-                {{ item.label }}
-              </button>
-            </div>
-          </div>
+        <div class="p-6 border-t border-border">
+          <p class="text-xs text-text-secondary">Version 2.0 — Phase 2</p>
         </div>
       </nav>
 
-      <main class="container mx-auto px-4 py-8 max-w-4xl">
+      <!-- Contenu principal -->
+      <main class="flex-1 overflow-y-auto bg-background p-8 md:p-12 max-w-5xl mx-auto w-full">
+        <div class="page-header">
+          <h1 class="page-title">{{ currentPageTitle }}</h1>
+          <p class="page-subtitle">{{ currentPageSubtitle }}</p>
+        </div>
+
         <component :is="currentComponent" />
       </main>
-
-      <footer class="mt-12 pt-6 border-t border-gray-200">
-        <div class="container mx-auto px-4 text-center text-xs text-gray-500">
-          © 2026 DDEMP Ouémé — Plateforme de gestion du personnel
-        </div>
-      </footer>
     </div>
+
   </div>
 </template>
 
@@ -86,8 +104,13 @@ import HomeView from './views/HomeView.vue';
 import InscriptionView from './views/InscriptionView.vue';
 import EffectifsView from './views/EffectifsView.vue';
 import RHView from './views/RHView.vue';
+import CirconscriptionsView from './views/CirconscriptionsView.vue';
+import EcolesView from './views/EcolesView.vue';
+import StatistiquesView from './views/StatistiquesView.vue';
+import ExportView from './views/ExportView.vue';
+import ParametresView from './views/ParametresView.vue';
 
-const { user, role, actif, chargement: chargementAuth, login, logout, getSession, isAuthenticated, isRh, isCcs, isDirecteur } = useAuth();
+const { user, role, chargement: chargementAuth, login, logout, getSession, isAuthenticated } = useAuth();
 
 const roleLabel = computed(() => {
   const labels = { rh: 'Agent RH', ccs: 'CCS', directeur: 'Directeur d\'école' };
@@ -96,24 +119,73 @@ const roleLabel = computed(() => {
 
 const userEmail = computed(() => user.value?.email || '');
 
-const navItems = [
-  { id: 'home', label: 'Accueil', roles: ['tous'] },
-  { id: 'inscription', label: 'Inscription', roles: ['tous'] },
-  { id: 'effectifs', label: 'Effectifs', roles: ['rh', 'ccs', 'directeur'] },
-  { id: 'rh', label: 'Administration RH', roles: ['rh'] },
-];
-
 const activeView = ref('home');
+const vuePublique = ref(false); // Affiche le formulaire d'inscription publique sans authentification
+
+// Navigation avec intitulés explicites et contrôle d'accès par rôle
+const navItems = [
+  { id: 'home', label: 'Tableau de bord', icon: '🏠', roles: ['tous'] },
+  { id: 'personnel', label: 'Personnel', icon: '👥', roles: ['rh', 'ccs', 'directeur'] },
+  { id: 'inscriptions', label: 'Inscriptions en attente', icon: '📋', roles: ['rh', 'ccs', 'directeur'] },
+  { id: 'circonscriptions', label: 'Circonscriptions', icon: '🗺️', roles: ['rh', 'ccs'] },
+  { id: 'ecoles', label: 'Écoles', icon: '🏫', roles: ['rh', 'ccs', 'directeur'] },
+  { id: 'statistiques', label: 'Statistiques', icon: '📊', roles: ['rh'] },
+  { id: 'export', label: 'Exportation Excel', icon: '📤', roles: ['rh', 'ccs', 'directeur'] },
+  { id: 'parametres', label: 'Paramètres', icon: '⚙️', roles: ['rh'] },
+];
 
 const currentComponent = computed(() => {
   switch (activeView.value) {
     case 'home': return HomeView;
     case 'inscription': return InscriptionView;
-    case 'effectifs': return EffectifsView;
+    case 'inscriptions': return InscriptionView; // même vue, onglet "en attente" peut être ajouté plus tard
+    case 'personnel': return EffectifsView;
+    case 'circonscriptions': return CirconscriptionsView;
+    case 'ecoles': return EcolesView;
+    case 'statistiques': return StatistiquesView;
+    case 'export': return ExportView;
+    case 'parametres': return ParametresView;
     case 'rh': return RHView;
     default: return HomeView;
   }
 });
+
+const currentPageTitle = computed(() => {
+  const titles = {
+    home: 'Tableau de bord',
+    inscription: 'Nouvelle inscription',
+    inscriptions: 'Inscriptions en attente',
+    personnel: 'Effectifs du personnel',
+    circonscriptions: 'Circonscriptions scolaires',
+    ecoles: 'Écoles',
+    statistiques: 'Statistiques',
+    export: 'Exportation Excel',
+    parametres: 'Paramètres de la plateforme',
+    rh: 'Administration RH',
+  };
+  return titles[activeView.value] || 'Tableau de bord';
+});
+
+const currentPageSubtitle = computed(() => {
+  const subtitles = {
+    home: 'Vue d\'avant de votre espace de travail.',
+    inscription: 'Créez une fiche d\'inscription pour un agent.',
+    inscriptions: 'Consultez et traitez les inscriptions en attente.',
+    personnel: 'Consultez les fiches de personnel validées.',
+    circonscriptions: 'Gérez les circonscriptions de votre département.',
+    ecoles: 'Gérez les écoles de votre circonscription.',
+    statistiques: 'Indicateurs clés sur le personnel.',
+    export: 'Exportez le cahier de contrôle au format Excel.',
+    parametres: 'Configurez les listes de valeurs et paramètres.',
+    rh: 'Gérez les liens d\'inscription et les comptes utilisateurs.',
+  };
+  return subtitles[activeView.value] || '';
+});
+
+function allerVersLogin() {
+  activeView.value = 'home';
+  // La page login s'affiche car isAuthenticated est false
+}
 
 async function deconnexion() {
   await logout();
@@ -125,15 +197,7 @@ getSession();
 </script>
 
 <style scoped>
-.header {
-  background: linear-gradient(to right, #14532d 33.33%, #fcd116 33.33%, #fcd116 66.66%, #ce1126 66.66%, #ce1126 100%);
-  padding: 1.5rem 0;
-  color: white;
+.app {
+  min-height: 100vh;
 }
-.flag-band {
-  height: 4px;
-}
-.flag-green { background-color: #14532d; }
-.flag-yellow { background-color: #fcd116; }
-.flag-red { background-color: #ce1126; }
 </style>
