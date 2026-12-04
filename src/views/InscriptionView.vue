@@ -109,17 +109,23 @@
             <div class="grid md:grid-cols-3 gap-4">
               <div>
                 <label class="label-field">Corps et grade <span class="text-red-500">*</span></label>
-                <select v-model="form.corps_grade" class="input-field" required>
+                <select v-model="form.corps_grade" class="input-field" required @change="onCorpsGradeChange">
                   <option v-for="cg in referentiels.corps_grade" :key="cg" :value="cg">{{ cg }}</option>
-                  <option value="">Autre (saisir manuellement)</option>
+                  <option value="__AUTRE__">Autre (saisir manuellement)</option>
                 </select>
+                <div v-if="form.corps_grade === '__AUTRE__'" class="mt-2">
+                  <input type="text" v-model="form.corps_grade_autre" class="input-field" placeholder="Saisir le corps et grade" />
+                </div>
               </div>
               <div>
                 <label class="label-field">Statut actuel <span class="text-red-500">*</span></label>
-                <select v-model="form.statut_actuel" class="input-field" required>
+                <select v-model="form.statut_actuel" class="input-field" required @change="onStatutActuelChange">
                   <option v-for="s in referentiels.statut_actuel" :key="s" :value="s">{{ s }}</option>
-                  <option value="">Autre</option>
+                  <option value="__AUTRE__">Autre (saisir manuellement)</option>
                 </select>
+                <div v-if="form.statut_actuel === '__AUTRE__'" class="mt-2">
+                  <input type="text" v-model="form.statut_actuel_autre" class="input-field" placeholder="Saisir le statut actuel" />
+                </div>
               </div>
               <div>
                 <label class="label-field">Ancien statut</label>
@@ -133,10 +139,13 @@
             <div class="grid md:grid-cols-2 gap-4">
               <div>
                 <label class="label-field">Fonction <span class="text-red-500">*</span></label>
-                <select v-model="form.fonction" class="input-field" required>
+                <select v-model="form.fonction" class="input-field" required @change="onFonctionChange">
                   <option v-for="f in referentiels.fonctions" :key="f" :value="f">{{ f }}</option>
-                  <option value="">Autre</option>
+                  <option value="__AUTRE__">Autre (saisir manuellement)</option>
                 </select>
+                <div v-if="form.fonction === '__AUTRE__'" class="mt-2">
+                  <input type="text" v-model="form.fonction_autre" class="input-field" placeholder="Saisir la fonction" />
+                </div>
               </div>
               <div v-if="afficheAssureCours">
                 <label class="label-field">Assure des cours ?</label>
@@ -176,6 +185,22 @@
               <div>
                 <label class="label-field">Année d'obtention du CAP</label>
                 <input type="number" v-model="form.annee_cap" class="input-field" min="1950" max="2100" />
+              </div>
+            </div>
+
+            <div v-if="anneesEvaluation.length > 0">
+              <label class="label-field">Notes d'évaluation</label>
+              <div class="grid md:grid-cols-3 gap-4 mt-2">
+                <div v-for="annee in anneesEvaluation" :key="annee.annee" class="flex flex-col gap-1">
+                  <label class="text-xs text-gray-600">{{ annee.annee }}</label>
+                  <input
+                    type="text"
+                    :value="form.notes_evaluation[String(annee.annee)] || ''"
+                    @input="(e) => { form.notes_evaluation = { ...form.notes_evaluation, [String(annee.annee)]: e.target.value }; }"
+                    class="input-field"
+                    placeholder="Note"
+                  />
+                </div>
               </div>
             </div>
           </fieldset>
@@ -224,6 +249,16 @@
               <div class="flex items-center gap-2">
                 <input type="checkbox" v-model="form.est_ccs" id="est_ccs" />
                 <label for="est_ccs" class="text-sm font-medium">C'est le CCS de la circonscription</label>
+              </div>
+              <div v-if="!form.est_ccs" class="mt-4">
+                <label class="label-field">Service occupé <span class="text-red-500">*</span></label>
+                <input
+                  type="text"
+                  v-model="form.service_occupe"
+                  class="input-field"
+                  placeholder="Ex: Secrétaire, Comptable"
+                  required
+                />
               </div>
             </div>
           </fieldset>
@@ -278,7 +313,7 @@ const typeLabel = computed(() => {
 // Affichage conditionnel des sections
 const afficheCirconscription = computed(() => selectedType.value !== null);
 const afficheEcole = computed(() => selectedType.value === 'enseignant' || selectedType.value === 'directeur');
-const afficheClasse = computed(() => selectedType.value === 'enseignant' || (selectedType.value === 'directeur' && form.assure_cours === 'true'));
+const afficheClasse = computed(() => selectedType.value === 'enseignant' || (selectedType.value === 'directeur' && form.value.assure_cours === true));
 const afficheAssureCours = computed(() => selectedType.value === 'directeur');
 const afficheCcs = computed(() => selectedType.value === 'bureau_cs');
 
@@ -294,21 +329,26 @@ const referentiels = ref({
 const circonscriptions = ref([]);
 const ecoles = ref([]);
 const classesEcole = ref([]);
+const anneesEvaluation = ref([]);
 
 const form = ref({
   type_inscription: '',
   nom_prenoms: '',
   matricule: '',
   nom_epoux: '',
+  email: '',
   genre: 'M',
   date_naissance: '',
   date_premiere_prise_service: '',
   date_arrivee_poste: '',
   date_arrivee_departement: '',
   corps_grade: '',
+  corps_grade_autre: '',
   statut_actuel: '',
+  statut_actuel_autre: '',
   statut_ancien: '',
   fonction: '',
+  fonction_autre: '',
   service_occupe: '',
   assure_cours: null,
   departements_servis: '',
@@ -325,15 +365,33 @@ const soumissionEnCours = ref(false);
 const submissionResult = ref(null);
 const submissionError = ref(null);
 
+function onCorpsGradeChange() {
+  if (form.value.corps_grade !== '__AUTRE__') form.value.corps_grade_autre = '';
+}
+
+function onStatutActuelChange() {
+  if (form.value.statut_actuel !== '__AUTRE__') form.value.statut_actuel_autre = '';
+}
+
+function onFonctionChange() {
+  if (form.value.fonction !== '__AUTRE__') form.value.fonction_autre = '';
+}
+
 function selectionnerType(id) {
   selectedType.value = id;
   form.value.type_inscription = id;
-  // Réinitialiser l'affectation
+  // Réinitialiser l'affectation et les champs dépendants du type
   form.value.circonscription_id = null;
   form.value.ecole_id = null;
   form.value.ecole_classe_id = null;
+  form.value.assure_cours = null;
+  form.value.est_ccs = false;
+  form.value.service_occupe = '';
   ecoles.value = [];
   classesEcole.value = [];
+  // Vider les messages de résultat/erreur
+  submissionResult.value = null;
+  submissionError.value = null;
 }
 
 async function chargerDonneesPubliques(type, params = {}) {
@@ -344,25 +402,34 @@ async function chargerDonneesPubliques(type, params = {}) {
 }
 
 async function chargerReferentiels() {
-  // Les listes de valeurs sont lues depuis la table referentiels (RLS autorise la lecture)
+  // Charger les référentiels via donnees-publiques (accessible sans session)
   try {
-    const { data } = await supabase
-      .from('referentiels')
-      .select('type, libelle')
-      .eq('actif', true)
-      .order('ordre');
+    const data = await chargerDonneesPubliques('referentiels');
+    const referentielsData = data.referentiels || [];
 
-    if (data) {
-      for (const item of data) {
-        if (item.type === 'corps_grade') referentiels.value.corps_grade.push(item.libelle);
-        if (item.type === 'statut_actuel') referentiels.value.statut_actuel.push(item.libelle);
-        if (item.type === 'statut_ancien') referentiels.value.statut_ancien.push(item.libelle);
-        if (item.type === 'fonction_ecole' || item.type === 'fonction_bureau') referentiels.value.fonctions.push(item.libelle);
-      }
+    // Vider avant remplissage pour éviter les doublons
+    referentiels.value.corps_grade = [];
+    referentiels.value.statut_actuel = [];
+    referentiels.value.statut_ancien = [];
+    referentiels.value.fonctions = [];
+
+    for (const item of referentielsData) {
+      if (item.type === 'corps_grade') referentiels.value.corps_grade.push(item.libelle);
+      if (item.type === 'statut_actuel') referentiels.value.statut_actuel.push(item.libelle);
+      if (item.type === 'statut_ancien') referentiels.value.statut_ancien.push(item.libelle);
+      if (item.type === 'fonction_ecole' || item.type === 'fonction_bureau') referentiels.value.fonctions.push(item.libelle);
     }
   } catch (err) {
-    // Les listes peuvent être vides si le RH n'a pas encore saisi les valeurs
     console.warn('Referentiels non disponibles:', err.message);
+  }
+}
+
+async function chargerAnneesEvaluation() {
+  try {
+    const data = await chargerDonneesPubliques('annees_evaluation');
+    anneesEvaluation.value = data.annees_evaluation || [];
+  } catch (err) {
+    console.warn('Années d\'évaluation non disponibles:', err.message);
   }
 }
 
@@ -406,6 +473,7 @@ async function chargerClassesEcole() {
 onMounted(async () => {
   await chargerCirconscriptions();
   await chargerReferentiels();
+  await chargerAnneesEvaluation();
 });
 
 async function soumettreInscription() {
@@ -413,22 +481,42 @@ async function soumettreInscription() {
   submissionResult.value = null;
   soumissionEnCours.value = true;
 
+  // Récupérer le token depuis l'URL si présent (lien public d'inscription)
+  const urlParams = new URLSearchParams(window.location.search);
+  const token = urlParams.get('token') || null;
+
   // Préparer les données selon le type
-  const payload = { ...form.value };
+  const payload = { ...form.value, token };
+
+  // Utiliser la valeur saisie manuellement si "Autre" sélectionné
+  if (payload.corps_grade === '__AUTRE__') {
+    payload.corps_grade = payload.corps_grade_autre || '';
+  }
+  delete payload.corps_grade_autre;
+
+  if (payload.statut_actuel === '__AUTRE__') {
+    payload.statut_actuel = payload.statut_actuel_autre || '';
+  }
+  delete payload.statut_actuel_autre;
+
+  if (payload.fonction === '__AUTRE__') {
+    payload.fonction = payload.fonction_autre || '';
+  }
+  delete payload.fonction_autre;
 
   if (selectedType.value === 'bureau_cs') {
     payload.ecole_id = null;
     payload.ecole_classe_id = null;
     payload.assure_cours = null;
   } else if (selectedType.value === 'directeur') {
-    payload.assure_cours = payload.assure_cours === 'true' || payload.assure_cours === true;
+    payload.assure_cours = payload.assure_cours === true || payload.assure_cours === 'true';
     if (!payload.assure_cours) payload.ecole_classe_id = null;
   } else if (selectedType.value === 'enseignant') {
     payload.assure_cours = null;
   }
 
   // Convertir est_ccs en booléen
-  payload.est_ccs = payload.est_ccs === 'true' || payload.est_ccs === true;
+  payload.est_ccs = payload.est_ccs === true || payload.est_ccs === 'true';
 
   // Convertir annee_cap en nombre
   if (payload.annee_cap) payload.annee_cap = parseInt(String(payload.annee_cap));
@@ -450,6 +538,7 @@ async function soumettreInscription() {
     // Réinitialiser le formulaire après succès
     form.value.nom_prenoms = '';
     form.value.matricule = '';
+    form.value.email = '';
   } catch (err) {
     submissionError.value = err.message || 'Une erreur est survenue lors de la soumission.';
   } finally {

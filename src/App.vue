@@ -6,10 +6,10 @@
       <div class="flag-band flag-yellow"></div>
       <div class="flag-band flag-red"></div>
       <div class="container mx-auto px-4">
-        <h1 class="text-benne-green text-2xl font-bold tracking-wide">
+        <h1 class="text-white text-2xl font-bold tracking-wide">
           Gestion du personnel — DDEMP Ouémé
         </h1>
-        <p class="text-sm text-gray-600 mt-1">
+        <p class="text-yellow-100 text-sm mt-1">
           Direction Départementale des Enseignements Maternel et Primaire — Ouémé
         </p>
       </div>
@@ -23,7 +23,7 @@
     <div v-else-if="!isAuthenticated">
       <nav class="nav bg-white border-b border-gray-200">
         <div class="container mx-auto px-4 py-3">
-          <router-link to="/login" class="btn-secondary text-sm">Se connecter</router-link>
+          <button @click="activeView = 'login'" class="btn-secondary text-sm">Se connecter</button>
         </div>
       </nav>
       <main class="container mx-auto px-4 py-8 max-w-md">
@@ -49,14 +49,13 @@
 
             <div class="flex gap-2">
               <button
-                v-for="item in navItems"
+                v-for="item in navItemsFiltres"
                 :key="item.id"
                 :class="[
                   'px-3 py-2 rounded-md text-sm font-medium transition-colors',
                   activeView === item.id ? 'bg-blue-50 text-blue-700 border-b-2 border-blue-600' : 'text-gray-600 hover:bg-gray-50',
                 ]"
                 @click="activeView = item.id"
-                v-if="item.roles.includes(role) || item.roles.includes('tous')"
               >
                 {{ item.label }}
               </button>
@@ -103,6 +102,18 @@ const navItems = [
   { id: 'rh', label: 'Administration RH', roles: ['rh'] },
 ];
 
+// Filtrer les items de navigation selon le rôle (évite v-for + v-if sur le même élément)
+const navItemsFiltres = computed(() => {
+  const roleActuel = role.value;
+  if (!roleActuel) {
+    // Non connecté : seuls les items 'tous' et 'inscription' sont accessibles
+    return navItems.filter((item) => item.roles.includes('tous'));
+  }
+  return navItems.filter((item) =>
+    item.roles.includes(roleActuel) || item.roles.includes('tous')
+  );
+});
+
 const activeView = ref('home');
 
 const currentComponent = computed(() => {
@@ -111,6 +122,7 @@ const currentComponent = computed(() => {
     case 'inscription': return InscriptionView;
     case 'effectifs': return EffectifsView;
     case 'rh': return RHView;
+    case 'login': return LoginView;
     default: return HomeView;
   }
 });

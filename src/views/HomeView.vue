@@ -13,21 +13,21 @@
           <p class="text-sm text-gray-600 mb-4">
             Soumettre une fiche d'inscription via un lien public.
           </p>
-          <button class="btn-primary text-sm">Accéder aux formulaires</button>
+          <button class="btn-primary text-sm" @click="allerInscription">Accéder aux formulaires</button>
         </div>
         <div class="card p-4 border-b-4 border-benne-green">
           <h3 class="font-semibold text-benne-green mb-2">Effectifs</h3>
           <p class="text-sm text-gray-600 mb-4">
             Consulter les effectifs officiels validés par circonscription ou école.
           </p>
-          <button class="btn-primary text-sm">Voir les effectifs</button>
+          <button class="btn-primary text-sm" @click="allerEffectifs">Voir les effectifs</button>
         </div>
         <div class="card p-4 border-b-4 border-benne-orange">
           <h3 class="font-semibold text-benne-orange mb-2">Export</h3>
           <p class="text-sm text-gray-600 mb-4">
             Exporter le cahier de contrôle au format Excel.
           </p>
-          <button class="btn-primary text-sm">Exporter</button>
+          <button class="btn-primary text-sm" @click="allerExport">Exporter</button>
         </div>
       </div>
     </div>
@@ -70,5 +70,22 @@
 </template>
 
 <script setup>
-/* Vue d'accueil — Page principale */
+import { useAuth } from '../stores/auth';
+
+const { isAuthenticated } = useAuth();
+
+function allerInscription() {
+  // Navigation vers l'inscription (accessible sans authentification)
+  window.appSetView?.('inscription');
+}
+
+function allerEffectifs() {
+  if (!isAuthenticated.value) return;
+  window.appSetView?.('effectifs');
+}
+
+function allerExport() {
+  if (!isAuthenticated.value) return;
+  window.appSetView?.('export');
+}
 </script>

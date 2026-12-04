@@ -31,7 +31,7 @@
             <div v-if="liensGenere[type.id]" class="p-3 bg-blue-50 border border-blue-200 rounded text-sm text-blue-800 break-all">
               Lien : {{ liensGenere[type.id].lien }}
               <button
-                @click="copierLien(type.id)"
+                @click="copierLien(type.id, $event)"
                 class="ml-2 text-xs text-blue-600 hover:underline"
               >
                 Copier
@@ -56,13 +56,13 @@
 
       <form @submit.prevent="reinitialiserMotDePasse" class="space-y-4">
         <div>
-          <label class="label-field">Identifiant de l'utilisateur (UUID)</label>
-          <input
-            type="text"
-            v-model="formReset.utilisateur_id"
-            class="input-field"
-            placeholder="Ex: 44444444-4444-4444-4444-444444444444"
-          />
+          <label class="label-field">Utilisateur</label>
+          <select v-model="formReset.utilisateur_id" class="input-field" required>
+            <option value="">Sélectionner un utilisateur...</option>
+            <option v-for="u in utilisateurs" :key="u.id" :value="u.id">
+              {{ u.nom_affichage }} ({{ u.email }}) — {{ u.role }}
+            </option>
+          </select>
         </div>
 
         <button type="submit" class="btn-primary w-full md:w-auto" :disabled="chargementReset">
@@ -89,24 +89,39 @@ import { supabase } from '../lib/supabase';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
+const utilisateurs = ref([]);
+
+async function chargerUtilisateurs() {
+  try {
+    const { data, error } = await supabase
+      .from('utilisateurs')
+      .select('id, nom_affichage, email, role, actif')
+      .order('nom_affichage');
+    if (error) throw error;
+    utilisateurs.value = data || [];
+  } catch (err) {
+    console.error('Erreur chargement utilisateurs:', err.message);
+  }
+}
+
 const typesLien = [
   { id: 'enseignant', label: 'Enseignants', desc: 'Lien pour les enseignants' },
   { id: 'directeur', label: 'Directeurs', desc: 'Lien pour les directeurs d\'école' },
   { id: 'bureau_cs', label: 'Bureau CS', desc: 'Lien pour les agents du bureau' },
 ];
 
-const chargementRegeneration = {};
+const chargementRegeneration = ref({});
 const liensGenere = ref({});
 const erreurRegeneration = ref({});
 
 for (const t of typesLien) {
-  chargementRegeneration[t.id] = false;
-  erreurRegeneration[t.id] = null;
+  chargementRegeneration.value[t.id] = false;
+  erreurRegeneration.value[t.id] = null;
 }
 
 async function regenererLien(typeId) {
-  chargementRegeneration[typeId] = true;
-  erreurRegeneration[typeId] = null;
+  chargementRegeneration.value[typeId] = true;
+  erreurRegeneration.value[typeId] = null;
 
   try {
     const { data: { session } } = await supabase.auth.getSession();
@@ -127,13 +142,13 @@ async function regenererLien(typeId) {
 
     liensGenere.value[typeId] = data;
   } catch (err) {
-    erreurRegeneration[typeId] = err.message || 'Erreur inconnue';
+    erreurRegeneration.value[typeId] = err.message || 'Erreur inconnue';
   } finally {
-    chargementRegeneration[typeId] = false;
+    chargementRegeneration.value[typeId] = false;
   }
 }
 
-function copierLien(typeId) {
+function copierLien(typeId, event) {
   const lien = liensGenere.value[typeId]?.lien;
   if (!lien) return;
   navigator.clipboard.writeText(lien).then(() => {
@@ -141,6 +156,17 @@ function copierLien(typeId) {
     const original = btn.textContent;
     btn.textContent = 'Copié !';
     setTimeout(() => { btn.textContent = original; }, 1500);
+  }).catch((err) => {
+    console.error('Échec de la copie dans le presse-papiers:', err);
+    // Fallback : sélectionner le texte du lien pour copie manuelle
+    const lienElement = event?.currentTarget?.parentElement?.querySelector('.break-all');
+    if (lienElement) {
+      const range = document.createRange();
+      range.selectNodeContents(lienElement);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
   });
 }
 
@@ -180,4 +206,7 @@ async function reinitialiserMotDePasse() {
     chargementReset.value = false;
   }
 }
+
+// Charger la liste des utilisateurs au démarrage
+chargerUtilisateurs();
 </script>

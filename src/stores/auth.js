@@ -6,30 +6,40 @@ const role = ref(null);
 const actif = ref(false);
 const chargement = ref(true);
 
-export function useAuth() {
-  // Écouter les changements de session
-  supabase.auth.onAuthStateChange((event, session) => {
-    user.value = session ? session.user : null;
-    chargement.value = false;
+// Écouteur d'authentification initialisé une seule fois au niveau module (singleton)
+let ecouteurInitialise = false;
 
-    if (session) {
-      // Récupérer le rôle depuis la table utilisateurs
-      supabase
-        .from('utilisateurs')
-        .select('role, actif')
-        .eq('id', session.user.id)
-        .single()
-        .then(({ data, error }) => {
+export function useAuth() {
+  if (!ecouteurInitialise) {
+    ecouteurInitialise = true;
+    supabase.auth.onAuthStateChange(async (event, session) => {
+      user.value = session ? session.user : null;
+
+      if (session) {
+        try {
+          const { data, error } = await supabase
+            .from('utilisateurs')
+            .select('role, actif')
+            .eq('id', session.user.id)
+            .single();
           if (!error && data) {
             role.value = data.role;
             actif.value = data.actif;
+          } else {
+            role.value = null;
+            actif.value = false;
           }
-        });
-    } else {
-      role.value = null;
-      actif.value = false;
-    }
-  });
+        } catch (err) {
+          role.value = null;
+          actif.value = false;
+        }
+      } else {
+        role.value = null;
+        actif.value = false;
+      }
+      chargement.value = false;
+    });
+  }
 
   async function login(email, password) {
     const { data, error } = await supabase.auth.signInWithPassword({
@@ -47,20 +57,40 @@ export function useAuth() {
   }
 
   async function getSession() {
-    const { data } = await supabase.auth.getSession();
-    if (data.session) {
-      user.value = data.session.user;
-      const { data: prof } = await supabase
-        .from('utilisateurs')
-        .select('role, actif')
-        .eq('id', data.session.user.id)
-        .single();
-      if (prof) {
-        role.value = prof.role;
-        actif.value = prof.actif;
+    chargement.value = true;
+    try {
+      const { data } = await supabase.auth.getSession();
+      if (data.session) {
+        user.value = data.session.user;
+        try {
+          const { data: prof, error } = await supabase
+            .from('utilisateurs')
+            .select('role, actif')
+            .eq('id', data.session.user.id)
+            .single();
+          if (!error && prof) {
+            role.value = prof.role;
+            actif.value = prof.actif;
+          } else {
+            role.value = null;
+            actif.value = false;
+          }
+        } catch (err) {
+          role.value = null;
+          actif.value = false;
+        }
+      } else {
+        user.value = null;
+        role.value = null;
+        actif.value = false;
       }
+    } catch (err) {
+      user.value = null;
+      role.value = null;
+      actif.value = false;
+    } finally {
+      chargement.value = false;
     }
-    chargement.value = false;
   }
 
   return {
