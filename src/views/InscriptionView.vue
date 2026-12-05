@@ -1,7 +1,9 @@
 <template>
   <div class="space-y-6">
     <div class="card">
-      <h2 class="text-lg font-semibold text-benne-green mb-4">Inscription d'un agent</h2>
+      <h2 class="text-lg font-semibold text-benne-green mb-4">
+        Inscription d'un agent
+      </h2>
       <p class="text-sm text-gray-600 mb-4">
         Sélectionnez le type d'agent à inscrire. Chaque type dispose d'un lien public dédié.
         Les données sont transmises de manière sécurisée à la fonction serveur
@@ -13,23 +15,32 @@
         <button
           v-for="type in inscriptionTypes"
           :key="type.id"
-          @click="selectionnerType(type.id)"
           :class="[
             'p-4 rounded-lg border transition-colors cursor-pointer text-left',
             selectedType === type.id
-              ? 'border-benne-blue-300 bg-blue-50 text-blue-700 shadow-sm'
+              ? 'border-blue-300 bg-blue-50 text-blue-700 shadow-sm'
               : 'border-gray-200 text-gray-600 hover:bg-gray-50',
           ]"
+          @click="selectionnerType(type.id)"
         >
-          <div class="font-semibold">{{ type.label }}</div>
-          <div class="text-xs text-gray-500 mt-1">{{ type.desc }}</div>
+          <div class="font-semibold">
+            {{ type.label }}
+          </div>
+          <div class="text-xs text-gray-500 mt-1">
+            {{ type.desc }}
+          </div>
         </button>
       </div>
 
       <!-- Formulaire -->
-      <div v-if="selectedType" class="space-y-4">
-        <form @submit.prevent="soumettreInscription" class="space-y-6">
-
+      <div
+        v-if="selectedType"
+        class="space-y-4"
+      >
+        <form
+          class="space-y-6"
+          @submit.prevent="soumettreInscription"
+        >
           <!-- Champ type (caché, informatif) -->
           <div>
             <label class="label-field">Type d'inscription</label>
@@ -38,100 +49,178 @@
               class="input-field bg-gray-50"
               :value="typeLabel"
               readonly
-            />
+            >
           </div>
 
           <!-- Identité -->
           <fieldset class="border border-gray-200 rounded-lg p-4">
-            <legend class="text-sm font-semibold text-gray-700 px-2">Identité</legend>
+            <legend class="text-sm font-semibold text-gray-700 px-2">
+              Identité
+            </legend>
 
             <div class="grid md:grid-cols-2 gap-4">
               <div>
                 <label class="label-field">Nom et prénoms <span class="text-red-500">*</span></label>
                 <input
-                  type="text"
                   v-model="form.nom_prenoms"
+                  type="text"
                   class="input-field"
                   placeholder="Ex: Kossi ADJOVI"
                   required
-                />
+                >
               </div>
               <div>
                 <label class="label-field">Numéro de matricule <span class="text-red-500">*</span></label>
                 <input
-                  type="text"
                   v-model="form.matricule"
+                  type="text"
                   class="input-field"
                   placeholder="Ex: 12 3456"
                   required
-                />
+                >
               </div>
             </div>
 
             <div class="grid md:grid-cols-4 gap-4">
               <div>
                 <label class="label-field">Genre <span class="text-red-500">*</span></label>
-                <select v-model="form.genre" class="input-field" required>
-                  <option value="M">Masculin</option>
-                  <option value="F">Féminin</option>
+                <select
+                  v-model="form.genre"
+                  class="input-field"
+                  required
+                >
+                  <option value="M">
+                    Masculin
+                  </option>
+                  <option value="F">
+                    Féminin
+                  </option>
                 </select>
               </div>
               <div>
                 <label class="label-field">Nom de l'époux</label>
-                <input type="text" v-model="form.nom_epoux" class="input-field" />
+                <input
+                  v-model="form.nom_epoux"
+                  type="text"
+                  class="input-field"
+                >
               </div>
               <div>
                 <label class="label-field">Date de naissance <span class="text-red-500">*</span></label>
-                <input type="date" v-model="form.date_naissance" class="input-field" required />
+                <input
+                  v-model="form.date_naissance"
+                  type="date"
+                  class="input-field"
+                  required
+                >
               </div>
               <div>
                 <label class="label-field">Téléphone <span class="text-red-500">*</span></label>
                 <input
-                  type="tel"
                   v-model="form.telephone"
+                  type="tel"
                   class="input-field"
                   placeholder="Ex: 01 23 45 67 89"
                   required
-                />
+                >
               </div>
             </div>
 
             <div>
               <label class="label-field">Adresse électronique</label>
-              <input type="email" v-model="form.email" class="input-field" />
+              <input
+                v-model="form.email"
+                type="email"
+                class="input-field"
+              >
             </div>
           </fieldset>
 
           <!-- Situation professionnelle -->
           <fieldset class="border border-gray-200 rounded-lg p-4">
-            <legend class="text-sm font-semibold text-gray-700 px-2">Situation professionnelle</legend>
+            <legend class="text-sm font-semibold text-gray-700 px-2">
+              Situation professionnelle
+            </legend>
 
             <div class="grid md:grid-cols-3 gap-4">
               <div>
                 <label class="label-field">Corps et grade <span class="text-red-500">*</span></label>
-                <select v-model="form.corps_grade" class="input-field" required @change="onCorpsGradeChange">
-                  <option v-for="cg in referentiels.corps_grade" :key="cg" :value="cg">{{ cg }}</option>
-                  <option value="__AUTRE__">Autre (saisir manuellement)</option>
+                <select
+                  v-model="form.corps_grade"
+                  class="input-field"
+                  required
+                  @change="onCorpsGradeChange"
+                >
+                  <option
+                    v-for="cg in referentiels.corps_grade"
+                    :key="cg"
+                    :value="cg"
+                  >
+                    {{ cg }}
+                  </option>
+                  <option value="__AUTRE__">
+                    Autre (saisir manuellement)
+                  </option>
                 </select>
-                <div v-if="form.corps_grade === '__AUTRE__'" class="mt-2">
-                  <input type="text" v-model="form.corps_grade_autre" class="input-field" placeholder="Saisir le corps et grade" />
+                <div
+                  v-if="form.corps_grade === '__AUTRE__'"
+                  class="mt-2"
+                >
+                  <input
+                    v-model="form.corps_grade_autre"
+                    type="text"
+                    class="input-field"
+                    placeholder="Saisir le corps et grade"
+                  >
                 </div>
               </div>
               <div>
                 <label class="label-field">Statut actuel <span class="text-red-500">*</span></label>
-                <select v-model="form.statut_actuel" class="input-field" required @change="onStatutActuelChange">
-                  <option v-for="s in referentiels.statut_actuel" :key="s" :value="s">{{ s }}</option>
-                  <option value="__AUTRE__">Autre (saisir manuellement)</option>
+                <select
+                  v-model="form.statut_actuel"
+                  class="input-field"
+                  required
+                  @change="onStatutActuelChange"
+                >
+                  <option
+                    v-for="s in referentiels.statut_actuel"
+                    :key="s"
+                    :value="s"
+                  >
+                    {{ s }}
+                  </option>
+                  <option value="__AUTRE__">
+                    Autre (saisir manuellement)
+                  </option>
                 </select>
-                <div v-if="form.statut_actuel === '__AUTRE__'" class="mt-2">
-                  <input type="text" v-model="form.statut_actuel_autre" class="input-field" placeholder="Saisir le statut actuel" />
+                <div
+                  v-if="form.statut_actuel === '__AUTRE__'"
+                  class="mt-2"
+                >
+                  <input
+                    v-model="form.statut_actuel_autre"
+                    type="text"
+                    class="input-field"
+                    placeholder="Saisir le statut actuel"
+                  >
                 </div>
               </div>
               <div>
                 <label class="label-field">Ancien statut</label>
-                <select v-model="form.statut_ancien" class="input-field">
-                  <option value="">Aucun</option>
-                  <option v-for="s in referentiels.statut_ancien" :key="s" :value="s">{{ s }}</option>
+                <select
+                  v-model="form.statut_ancien"
+                  class="input-field"
+                >
+                  <option value="">
+                    Aucun
+                  </option>
+                  <option
+                    v-for="s in referentiels.statut_ancien"
+                    :key="s"
+                    :value="s"
+                  >
+                    {{ s }}
+                  </option>
                 </select>
               </div>
             </div>
@@ -139,19 +228,47 @@
             <div class="grid md:grid-cols-2 gap-4">
               <div>
                 <label class="label-field">Fonction <span class="text-red-500">*</span></label>
-                <select v-model="form.fonction" class="input-field" required @change="onFonctionChange">
-                  <option v-for="f in referentiels.fonctions" :key="f" :value="f">{{ f }}</option>
-                  <option value="__AUTRE__">Autre (saisir manuellement)</option>
+                <select
+                  v-model="form.fonction"
+                  class="input-field"
+                  required
+                  @change="onFonctionChange"
+                >
+                  <option
+                    v-for="f in referentiels.fonctions"
+                    :key="f"
+                    :value="f"
+                  >
+                    {{ f }}
+                  </option>
+                  <option value="__AUTRE__">
+                    Autre (saisir manuellement)
+                  </option>
                 </select>
-                <div v-if="form.fonction === '__AUTRE__'" class="mt-2">
-                  <input type="text" v-model="form.fonction_autre" class="input-field" placeholder="Saisir la fonction" />
+                <div
+                  v-if="form.fonction === '__AUTRE__'"
+                  class="mt-2"
+                >
+                  <input
+                    v-model="form.fonction_autre"
+                    type="text"
+                    class="input-field"
+                    placeholder="Saisir la fonction"
+                  >
                 </div>
               </div>
               <div v-if="afficheAssureCours">
                 <label class="label-field">Assure des cours ?</label>
-                <select v-model="form.assure_cours" class="input-field">
-                  <option value="false">Non</option>
-                  <option value="true">Oui</option>
+                <select
+                  v-model="form.assure_cours"
+                  class="input-field"
+                >
+                  <option value="false">
+                    Non
+                  </option>
+                  <option value="true">
+                    Oui
+                  </option>
                 </select>
               </div>
             </div>
@@ -159,47 +276,79 @@
 
           <!-- Dates et ancienneté -->
           <fieldset class="border border-gray-200 rounded-lg p-4">
-            <legend class="text-sm font-semibold text-gray-700 px-2">Dates et ancienneté</legend>
+            <legend class="text-sm font-semibold text-gray-700 px-2">
+              Dates et ancienneté
+            </legend>
 
             <div class="grid md:grid-cols-3 gap-4">
               <div>
                 <label class="label-field">Première prise de service <span class="text-red-500">*</span></label>
-                <input type="date" v-model="form.date_premiere_prise_service" class="input-field" required />
+                <input
+                  v-model="form.date_premiere_prise_service"
+                  type="date"
+                  class="input-field"
+                  required
+                >
               </div>
               <div>
                 <label class="label-field">Arrivée au poste <span class="text-red-500">*</span></label>
-                <input type="date" v-model="form.date_arrivee_poste" class="input-field" required />
+                <input
+                  v-model="form.date_arrivee_poste"
+                  type="date"
+                  class="input-field"
+                  required
+                >
               </div>
               <div>
                 <label class="label-field">Arrivée dans le département <span class="text-red-500">*</span></label>
-                <input type="date" v-model="form.date_arrivee_departement" class="input-field" required />
+                <input
+                  v-model="form.date_arrivee_departement"
+                  type="date"
+                  class="input-field"
+                  required
+                >
               </div>
             </div>
 
             <div>
               <label class="label-field">Départements servis</label>
-              <input type="text" v-model="form.departements_servis" class="input-field" placeholder="Ex: Ouémé, Atlantique" />
+              <input
+                v-model="form.departements_servis"
+                type="text"
+                class="input-field"
+                placeholder="Ex: Ouémé, Atlantique"
+              >
             </div>
 
             <div class="grid md:grid-cols-2 gap-4">
               <div>
                 <label class="label-field">Année d'obtention du CAP</label>
-                <input type="number" v-model="form.annee_cap" class="input-field" min="1950" max="2100" />
+                <input
+                  v-model="form.annee_cap"
+                  type="number"
+                  class="input-field"
+                  min="1950"
+                  max="2100"
+                >
               </div>
             </div>
 
             <div v-if="anneesEvaluation.length > 0">
               <label class="label-field">Notes d'évaluation</label>
               <div class="grid md:grid-cols-3 gap-4 mt-2">
-                <div v-for="annee in anneesEvaluation" :key="annee.annee" class="flex flex-col gap-1">
+                <div
+                  v-for="annee in anneesEvaluation"
+                  :key="annee.annee"
+                  class="flex flex-col gap-1"
+                >
                   <label class="text-xs text-gray-600">{{ annee.annee }}</label>
                   <input
                     type="text"
                     :value="form.notes_evaluation[String(annee.annee)] || ''"
-                    @input="(e) => { form.notes_evaluation = { ...form.notes_evaluation, [String(annee.annee)]: e.target.value }; }"
                     class="input-field"
                     placeholder="Note"
-                  />
+                    @input="(e) => { form.notes_evaluation = { ...form.notes_evaluation, [String(annee.annee)]: e.target.value }; }"
+                  >
                 </div>
               </div>
             </div>
@@ -207,39 +356,76 @@
 
           <!-- Affectation -->
           <fieldset class="border border-gray-200 rounded-lg p-4">
-            <legend class="text-sm font-semibold text-gray-700 px-2">Affectation</legend>
+            <legend class="text-sm font-semibold text-gray-700 px-2">
+              Affectation
+            </legend>
 
-            <div v-if="afficheCirconscription" class="mb-4">
+            <div
+              v-if="afficheCirconscription"
+              class="mb-4"
+            >
               <label class="label-field">Circonscription <span class="text-red-500">*</span></label>
               <select
                 v-model="form.circonscription_id"
                 class="input-field"
-                @change="chargerEcoles"
                 required
+                @change="chargerEcoles"
               >
-                <option value="">Sélectionner...</option>
-                <option v-for="c in circonscriptions" :key="c.id" :value="c.id">{{ c.nom }}</option>
+                <option value="">
+                  Sélectionner...
+                </option>
+                <option
+                  v-for="c in circonscriptions"
+                  :key="c.id"
+                  :value="c.id"
+                >
+                  {{ c.nom }}
+                </option>
               </select>
             </div>
 
-            <div v-if="afficheEcole" class="mb-4">
+            <div
+              v-if="afficheEcole"
+              class="mb-4"
+            >
               <label class="label-field">École <span class="text-red-500">*</span></label>
               <select
                 v-model="form.ecole_id"
                 class="input-field"
-                @change="chargerClassesEcole"
                 required
+                @change="chargerClassesEcole"
               >
-                <option value="">Sélectionner d'abord une circonscription...</option>
-                <option v-for="e in ecoles" :key="e.id" :value="e.id">{{ e.nom }} ({{ e.type_etablissement }})</option>
+                <option value="">
+                  Sélectionner d'abord une circonscription...
+                </option>
+                <option
+                  v-for="e in ecoles"
+                  :key="e.id"
+                  :value="e.id"
+                >
+                  {{ e.nom }} ({{ e.type_etablissement }})
+                </option>
               </select>
             </div>
 
-            <div v-if="afficheClasse" class="mb-4">
+            <div
+              v-if="afficheClasse"
+              class="mb-4"
+            >
               <label class="label-field">Classe tenue <span class="text-red-500">*</span></label>
-              <select v-model="form.ecole_classe_id" class="input-field" required>
-                <option value="">Sélectionner d'abord une école...</option>
-                <option v-for="cl in classesEcole" :key="cl.id" :value="cl.id">
+              <select
+                v-model="form.ecole_classe_id"
+                class="input-field"
+                required
+              >
+                <option value="">
+                  Sélectionner d'abord une école...
+                </option>
+                <option
+                  v-for="cl in classesEcole"
+                  :key="cl.id"
+                  :value="cl.id"
+                >
                   {{ cl.classes_standards?.code || cl.code }} — {{ cl.classes_standards?.libelle || cl.libelle }}
                 </option>
               </select>
@@ -247,18 +433,28 @@
 
             <div v-if="afficheCcs">
               <div class="flex items-center gap-2">
-                <input type="checkbox" v-model="form.est_ccs" id="est_ccs" />
-                <label for="est_ccs" class="text-sm font-medium">C'est le CCS de la circonscription</label>
+                <input
+                  id="est_ccs"
+                  v-model="form.est_ccs"
+                  type="checkbox"
+                >
+                <label
+                  for="est_ccs"
+                  class="text-sm font-medium"
+                >C'est le CCS de la circonscription</label>
               </div>
-              <div v-if="!form.est_ccs" class="mt-4">
+              <div
+                v-if="!form.est_ccs"
+                class="mt-4"
+              >
                 <label class="label-field">Service occupé <span class="text-red-500">*</span></label>
                 <input
-                  type="text"
                   v-model="form.service_occupe"
+                  type="text"
                   class="input-field"
                   placeholder="Ex: Secrétaire, Comptable"
                   required
-                />
+                >
               </div>
             </div>
           </fieldset>
@@ -266,10 +462,18 @@
           <!-- Observations -->
           <div>
             <label class="label-field">Observations</label>
-            <textarea v-model="form.observations" class="input-field" rows="3"></textarea>
+            <textarea
+              v-model="form.observations"
+              class="input-field"
+              rows="3"
+            />
           </div>
 
-          <button type="submit" class="btn-primary w-full md:w-auto" :disabled="soumissionEnCours">
+          <button
+            type="submit"
+            class="btn-primary w-full md:w-auto"
+            :disabled="soumissionEnCours"
+          >
             {{ soumissionEnCours ? 'Enregistrement...' : 'Soumettre l\'inscription' }}
           </button>
         </form>
@@ -277,24 +481,37 @@
     </div>
 
     <!-- Résultat -->
-    <div v-if="submissionResult" class="card border-green-200 bg-green-50 p-4">
-      <h3 class="font-semibold text-green-800 mb-2">Inscription enregistrée</h3>
+    <div
+      v-if="submissionResult"
+      class="card border-green-200 bg-green-50 p-4"
+    >
+      <h3 class="font-semibold text-green-800 mb-2">
+        Inscription enregistrée
+      </h3>
       <p class="text-sm text-green-700">
         Référence : <strong>{{ submissionResult.reference }}</strong> — Statut : en attente de validation.
       </p>
-      <p class="text-xs text-gray-500 mt-2">Un e-mail de confirmation vous sera envoyé lorsque votre fiche sera traitée.</p>
+      <p class="text-xs text-gray-500 mt-2">
+        Un e-mail de confirmation vous sera envoyé lorsque votre fiche sera traitée.
+      </p>
     </div>
 
-    <div v-if="submissionError" class="card border-red-200 bg-red-50 p-4">
-      <h3 class="font-semibold text-red-800 mb-2">Erreur</h3>
-      <p class="text-sm text-red-700">{{ submissionError }}</p>
+    <div
+      v-if="submissionError"
+      class="card border-red-200 bg-red-50 p-4"
+    >
+      <h3 class="font-semibold text-red-800 mb-2">
+        Erreur
+      </h3>
+      <p class="text-sm text-red-700">
+        {{ submissionError }}
+      </p>
     </div>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import { supabase } from '../lib/supabase';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
@@ -420,7 +637,7 @@ async function chargerReferentiels() {
       if (item.type === 'fonction_ecole' || item.type === 'fonction_bureau') referentiels.value.fonctions.push(item.libelle);
     }
   } catch (err) {
-    console.warn('Referentiels non disponibles:', err.message);
+    // Les listes peuvent être vides si le RH n'a pas encore saisi les valeurs
   }
 }
 
@@ -429,7 +646,7 @@ async function chargerAnneesEvaluation() {
     const data = await chargerDonneesPubliques('annees_evaluation');
     anneesEvaluation.value = data.annees_evaluation || [];
   } catch (err) {
-    console.warn('Années d\'évaluation non disponibles:', err.message);
+    // Les années d'évaluation peuvent être vides si le RH n'a pas encore saisi les valeurs
   }
 }
 

@@ -4,10 +4,10 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 if (!supabaseUrl || !supabaseAnonKey) {
-  console.error(
-    'Supabase URL ou clé manquante. Vérifiez le fichier .env :\n' +
-    '  VITE_SUPABASE_URL\n' +
-    '  VITE_SUPABASE_ANON_KEY',
+  throw new Error(
+    'Variables d\'environnement Supabase manquantes. Veuillez créer un fichier .env basé sur .env.example :\n' +
+    '  VITE_SUPABASE_URL=https://votre-projet.supabase.co\n' +
+    '  VITE_SUPABASE_ANON_KEY=votre-cle-anon-supabase',
   );
 }
 

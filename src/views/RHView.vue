@@ -1,7 +1,9 @@
 <template>
   <div class="space-y-6">
     <div class="card">
-      <h2 class="text-lg font-semibold text-benne-green mb-4">Administration RH</h2>
+      <h2 class="text-lg font-semibold text-benne-green mb-4">
+        Administration RH
+      </h2>
       <p class="text-sm text-gray-600 mb-4">
         Gestion des liens d'inscription et des comptes utilisateurs. Réservé au rôle RH.
       </p>
@@ -9,36 +11,52 @@
 
     <!-- Régénération des liens -->
     <div class="card">
-      <h3 class="font-semibold text-benne-blue mb-4">Liens d'inscription publics</h3>
+      <h3 class="font-semibold text-benne-blue mb-4">
+        Liens d'inscription publics
+      </h3>
       <p class="text-sm text-gray-600 mb-4">
         Régénérez un jeton pour un type d'inscription. L'ancien lien devient inutilisable.
       </p>
 
       <div class="grid md:grid-cols-3 gap-4">
-        <div v-for="type in typesLien" :key="type.id" class="border border-gray-200 rounded-lg p-4">
-          <div class="font-semibold text-sm">{{ type.label }}</div>
-          <div class="text-xs text-gray-500 mt-1">{{ type.desc }}</div>
+        <div
+          v-for="type in typesLien"
+          :key="type.id"
+          class="border border-gray-200 rounded-lg p-4"
+        >
+          <div class="font-semibold text-sm">
+            {{ type.label }}
+          </div>
+          <div class="text-xs text-gray-500 mt-1">
+            {{ type.desc }}
+          </div>
 
           <div class="mt-4 space-y-2">
             <button
-              @click="regenererLien(type.id)"
               class="btn-primary w-full text-xs py-2"
               :disabled="chargementRegeneration[type.id]"
+              @click="regenererLien(type.id)"
             >
               {{ chargementRegeneration[type.id] ? 'Génération...' : 'Régénérer le lien' }}
             </button>
 
-            <div v-if="liensGenere[type.id]" class="p-3 bg-blue-50 border border-blue-200 rounded text-sm text-blue-800 break-all">
+            <div
+              v-if="liensGenere[type.id]"
+              class="p-3 bg-blue-50 border border-blue-200 rounded text-sm text-blue-800 break-all"
+            >
               Lien : {{ liensGenere[type.id].lien }}
               <button
-                @click="copierLien(type.id, $event)"
                 class="ml-2 text-xs text-blue-600 hover:underline"
+                @click="copierLien(type.id, $event)"
               >
                 Copier
               </button>
             </div>
 
-            <div v-if="erreurRegeneration[type.id]" class="text-xs text-red-600 mt-1">
+            <div
+              v-if="erreurRegeneration[type.id]"
+              class="text-xs text-red-600 mt-1"
+            >
               {{ erreurRegeneration[type.id] }}
             </div>
           </div>
@@ -48,35 +66,62 @@
 
     <!-- Réinitialisation de mot de passe -->
     <div class="card">
-      <h3 class="font-semibold text-benne-orange mb-4">Réinitialisation de mot de passe</h3>
+      <h3 class="font-semibold text-benne-orange mb-4">
+        Réinitialisation de mot de passe
+      </h3>
       <p class="text-sm text-gray-600 mb-4">
         Attribuez un mot de passe provisoire à un utilisateur. Ce mot de passe doit être
         communiqué de manière sécurisée (hors ligne).
       </p>
 
-      <form @submit.prevent="reinitialiserMotDePasse" class="space-y-4">
+      <form
+        class="space-y-4"
+        @submit.prevent="reinitialiserMotDePasse"
+      >
         <div>
           <label class="label-field">Utilisateur</label>
-          <select v-model="formReset.utilisateur_id" class="input-field" required>
-            <option value="">Sélectionner un utilisateur...</option>
-            <option v-for="u in utilisateurs" :key="u.id" :value="u.id">
+          <select
+            v-model="formReset.utilisateur_id"
+            class="input-field"
+            required
+          >
+            <option value="">
+              Sélectionner un utilisateur...
+            </option>
+            <option
+              v-for="u in utilisateurs"
+              :key="u.id"
+              :value="u.id"
+            >
               {{ u.nom_affichage }} ({{ u.email }}) — {{ u.role }}
             </option>
           </select>
         </div>
 
-        <button type="submit" class="btn-primary w-full md:w-auto" :disabled="chargementReset">
+        <button
+          type="submit"
+          class="btn-primary w-full md:w-auto"
+          :disabled="chargementReset"
+        >
           {{ chargementReset ? 'Réinitialisation...' : 'Réinitialiser le mot de passe' }}
         </button>
       </form>
 
-      <div v-if="resultatReset" class="mt-4 p-3 bg-green-50 border border-green-200 rounded-md text-sm text-green-700">
+      <div
+        v-if="resultatReset"
+        class="mt-4 p-3 bg-green-50 border border-green-200 rounded-md text-sm text-green-700"
+      >
         <p><strong>Utilisateur :</strong> {{ resultatReset.nom_affichage }}</p>
         <p><strong>Mot de passe provisoire :</strong> <code class="bg-gray-100 px-1 py-0.5 rounded">{{ resultatReset.mot_de_passe_provisoire }}</code></p>
-        <p class="text-xs text-gray-500 mt-2">{{ resultatReset.message }}</p>
+        <p class="text-xs text-gray-500 mt-2">
+          {{ resultatReset.message }}
+        </p>
       </div>
 
-      <div v-if="erreurReset" class="mt-4 p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700">
+      <div
+        v-if="erreurReset"
+        class="mt-4 p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700"
+      >
         {{ erreurReset }}
       </div>
     </div>
@@ -100,7 +145,7 @@ async function chargerUtilisateurs() {
     if (error) throw error;
     utilisateurs.value = data || [];
   } catch (err) {
-    console.error('Erreur chargement utilisateurs:', err.message);
+    // Erreur de chargement des utilisateurs (ignivée en silence)
   }
 }
 
@@ -156,8 +201,7 @@ function copierLien(typeId, event) {
     const original = btn.textContent;
     btn.textContent = 'Copié !';
     setTimeout(() => { btn.textContent = original; }, 1500);
-  }).catch((err) => {
-    console.error('Échec de la copie dans le presse-papiers:', err);
+  }).catch(() => {
     // Fallback : sélectionner le texte du lien pour copie manuelle
     const lienElement = event?.currentTarget?.parentElement?.querySelector('.break-all');
     if (lienElement) {
