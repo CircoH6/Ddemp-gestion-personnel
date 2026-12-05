@@ -1,74 +1,132 @@
 <template>
-  <div class="space-y-6">
-    <div class="card">
-      <h2 class="text-lg font-semibold text-benne-green mb-4">Bienvenue sur la plateforme de gestion du personnel</h2>
-      <p class="text-gray-700 mb-4">
-        Cette application permet à la DDEMP de Ouémé de gérer les fiches de personnel des enseignants,
-        directeurs d'école et agents du bureau de la circonscription scolaire.
+  <div class="page-stack">
+    <section
+      class="page-heading"
+      aria-labelledby="home-title"
+    >
+      <p class="eyebrow">
+        Espace de gestion
+      </p>
+      <h2 id="home-title">
+        Bienvenue sur votre espace
+      </h2>
+      <p>
+        Consultez les effectifs du département ou transmettez une fiche d’inscription
+        pour le personnel des écoles et des circonscriptions scolaires.
+      </p>
+    </section>
+
+    <section
+      class="service-grid"
+      aria-label="Services disponibles"
+    >
+      <article class="service-card">
+        <div
+          class="service-card-icon icon-green"
+          aria-hidden="true"
+        >
+          01
+        </div>
+        <div>
+          <p class="service-card-category">
+            Nouveau dossier
+          </p>
+          <h3>Inscription d’un agent</h3>
+          <p>Renseignez et transmettez une fiche pour un enseignant, un directeur ou un agent du bureau CS.</p>
+          <button
+            class="text-action"
+            @click="$emit('navigate', 'inscription')"
+          >
+            Accéder aux formulaires <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      </article>
+
+      <article class="service-card">
+        <div
+          class="service-card-icon icon-gold"
+          aria-hidden="true"
+        >
+          02
+        </div>
+        <div>
+          <p class="service-card-category">
+            Consultation
+          </p>
+          <h3>Effectifs officiels</h3>
+          <p>Consultez les fiches validées dans le périmètre autorisé pour votre compte.</p>
+          <button
+            class="text-action"
+            @click="$emit('navigate', 'effectifs')"
+          >
+            Voir les effectifs <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <section
+      class="content-panel"
+      aria-labelledby="retirement-title"
+    >
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">
+            Référence réglementaire
+          </p>
+          <h3 id="retirement-title">
+            Âges limites de départ à la retraite
+          </h3>
+        </div>
+        <span class="reference-tag">Loi n° 2015-19</span>
+      </div>
+      <p class="panel-intro">
+        Âges indiqués selon la catégorie, conformément aux règles de retraite appliquées par la plateforme.
       </p>
 
-      <div class="grid md:grid-cols-3 gap-4">
-        <div class="card p-4 border-b-4 border-benne-blue">
-          <h3 class="font-semibold text-benne-blue mb-2">Inscription</h3>
-          <p class="text-sm text-gray-600 mb-4">
-            Soumettre une fiche d'inscription via un lien public.
-          </p>
-          <button class="btn-primary text-sm">Accéder aux formulaires</button>
-        </div>
-        <div class="card p-4 border-b-4 border-benne-green">
-          <h3 class="font-semibold text-benne-green mb-2">Effectifs</h3>
-          <p class="text-sm text-gray-600 mb-4">
-            Consulter les effectifs officiels validés par circonscription ou école.
-          </p>
-          <button class="btn-primary text-sm">Voir les effectifs</button>
-        </div>
-        <div class="card p-4 border-b-4 border-benne-orange">
-          <h3 class="font-semibold text-benne-orange mb-2">Export</h3>
-          <p class="text-sm text-gray-600 mb-4">
-            Exporter le cahier de contrôle au format Excel.
-          </p>
-          <button class="btn-primary text-sm">Exporter</button>
-        </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">
+                Catégorie
+              </th>
+              <th scope="col">
+                Âge limite
+              </th>
+              <th scope="col">
+                Référence
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="category-badge">A</span></td>
+              <td>60 ans</td>
+              <td>Loi n° 2015-19, code des pensions</td>
+            </tr>
+            <tr>
+              <td><span class="category-badge">B</span></td>
+              <td>58 ans</td>
+              <td>Loi n° 2015-19, code des pensions</td>
+            </tr>
+            <tr>
+              <td><span class="category-badge">C</span></td>
+              <td>55 ans</td>
+              <td>Loi n° 2015-19, code des pensions</td>
+            </tr>
+            <tr>
+              <td><span class="category-badge">D</span></td>
+              <td>55 ans</td>
+              <td>Loi n° 2015-19, code des pensions</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-    </div>
-
-    <div class="card">
-      <h3 class="font-semibold mb-4">Règles de retraite applicables (loi n° 2015-19)</h3>
-      <table class="w-full text-sm border-collapse border border-gray-200">
-        <thead>
-          <tr class="bg-gray-50">
-            <th class="px-3 py-2 text-left border-b border-gray-200 text-gray-600">Catégorie</th>
-            <th class="px-3 py-2 text-left border-b border-gray-200 text-gray-600">Âge limite</th>
-            <th class="px-3 py-2 text-left border-b border-gray-200 text-gray-600">Référence légale</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td class="px-3 py-2 border-b border-gray-100">A</td>
-            <td class="px-3 py-2 border-b border-gray-100">60 ans</td>
-            <td class="px-3 py-2 border-b border-gray-100">loi n° 2015-19, code des pensions</td>
-          </tr>
-          <tr>
-            <td class="px-3 py-2 border-b border-gray-100">B</td>
-            <td class="px-3 py-2 border-b border-gray-100">58 ans</td>
-            <td class="px-3 py-2 border-b border-gray-100">loi n° 2015-19, code des pensions</td>
-          </tr>
-          <tr>
-            <td class="px-3 py-2 border-b border-gray-100">C</td>
-            <td class="px-3 py-2 border-b border-gray-100">55 ans</td>
-            <td class="px-3 py-2 border-b border-gray-100">loi n° 2015-19, code des pensions</td>
-          </tr>
-          <tr>
-            <td class="px-3 py-2 border-b border-gray-100">D</td>
-            <td class="px-3 py-2 border-b border-gray-100">55 ans</td>
-            <td class="px-3 py-2 border-b border-gray-100">loi n° 2015-19, code des pensions</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    </section>
   </div>
 </template>
 
 <script setup>
-/* Vue d'accueil — Page principale */
+defineEmits(['navigate']);
 </script>

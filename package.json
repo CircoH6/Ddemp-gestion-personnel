@@ -8,10 +8,14 @@
     "test": "tests"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "vitest run",
+    "test:ui": "vitest",
+    "test:schema": "cd tests && node schema/test_schema.js",
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "lint": "eslint src/ --ext .vue,.js --fix",
+    "typecheck": "vue-tsc --noEmit"
   },
   "repository": {
     "type": "git",
@@ -27,10 +31,15 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
     "@vitejs/plugin-vue": "^6.1.1",
+    "@vue/test-utils": "^2.4.6",
     "autoprefixer": "^10.7.1",
+    "eslint": "^8.57.0",
+    "eslint-plugin-vue": "^9.28.0",
+    "happy-dom": "^14.12.0",
     "postcss": "^8.5.34",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "vitest": "^2.1.4"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

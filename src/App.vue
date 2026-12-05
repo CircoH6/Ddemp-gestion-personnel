@@ -1,80 +1,115 @@
 <template>
-  <div class="app">
-    <!-- En-tête avec les couleurs du drapeau béninois -->
-    <header class="header">
-      <div class="flag-band flag-green"></div>
-      <div class="flag-band flag-yellow"></div>
-      <div class="flag-band flag-red"></div>
-      <div class="container mx-auto px-4">
-        <h1 class="text-benne-green text-2xl font-bold tracking-wide">
-          Gestion du personnel — DDEMP Ouémé
-        </h1>
-        <p class="text-sm text-gray-600 mt-1">
-          Direction Départementale des Enseignements Maternel et Primaire — Ouémé
-        </p>
+  <div class="app-shell">
+    <a
+      class="skip-link"
+      href="#main-content"
+    >Aller au contenu principal</a>
+
+    <header class="site-header">
+      <div class="public-service-bar">
+        <div class="site-container public-service-inner">
+          <span>Service public du Bénin</span>
+          <span>Département de l’Ouémé</span>
+        </div>
+      </div>
+
+      <div class="site-container identity-row">
+        <div class="identity-lockup">
+          <div
+            class="identity-mark"
+            aria-hidden="true"
+          >
+            <span /><span /><span />
+          </div>
+          <div>
+            <p class="identity-kicker">
+              Direction départementale
+            </p>
+            <h1>DDEMP de l’Ouémé</h1>
+            <p class="identity-description">
+              Enseignements maternel et primaire
+            </p>
+          </div>
+        </div>
+        <div class="service-purpose">
+          <span
+            class="service-purpose-dot"
+            aria-hidden="true"
+          />
+          Gestion du personnel
+        </div>
       </div>
     </header>
 
-    <!-- Authentification requise -->
-    <div v-if="chargementAuth" class="flex items-center justify-center h-96">
-      <p class="text-sm text-gray-500">Chargement de la session...</p>
+    <div
+      v-if="chargementAuth"
+      class="loading-state"
+      role="status"
+    >
+      <span
+        class="loading-indicator"
+        aria-hidden="true"
+      />
+      Chargement de votre session…
     </div>
 
-    <div v-else-if="!isAuthenticated">
-      <nav class="nav bg-white border-b border-gray-200">
-        <div class="container mx-auto px-4 py-3">
-          <router-link to="/login" class="btn-secondary text-sm">Se connecter</router-link>
-        </div>
-      </nav>
-      <main class="container mx-auto px-4 py-8 max-w-md">
-        <LoginView />
-      </main>
-    </div>
-
-    <div v-else>
-      <nav class="nav bg-white border-b border-gray-200 sticky top-0 z-10">
-        <div class="container mx-auto px-4">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <span class="text-sm font-medium text-gray-600">
-                {{ userEmail }} ({{ roleLabel }})
-              </span>
-              <button
-                @click="deconnexion"
-                class="text-sm text-red-600 hover:text-red-700 underline"
-              >
-                Déconnexion
-              </button>
+    <template v-else>
+      <nav
+        v-if="isAuthenticated"
+        class="primary-nav"
+        aria-label="Navigation principale"
+      >
+        <div class="site-container nav-inner">
+          <div class="nav-links">
+            <button
+              v-for="item in navItemsFiltres"
+              :key="item.id"
+              :class="['nav-link', { 'is-active': activeView === item.id }]"
+              :aria-current="activeView === item.id ? 'page' : undefined"
+              @click="activeView = item.id"
+            >
+              {{ item.label }}
+            </button>
+          </div>
+          <div class="account-panel">
+            <div class="account-details">
+              <span class="account-email">{{ userEmail }}</span>
+              <span class="account-role">{{ roleLabel }}</span>
             </div>
-
-            <div class="flex gap-2">
-              <button
-                v-for="item in navItems"
-                :key="item.id"
-                :class="[
-                  'px-3 py-2 rounded-md text-sm font-medium transition-colors',
-                  activeView === item.id ? 'bg-blue-50 text-blue-700 border-b-2 border-blue-600' : 'text-gray-600 hover:bg-gray-50',
-                ]"
-                @click="activeView = item.id"
-                v-if="item.roles.includes(role) || item.roles.includes('tous')"
-              >
-                {{ item.label }}
-              </button>
-            </div>
+            <button
+              class="sign-out-button"
+              @click="deconnexion"
+            >
+              Déconnexion
+            </button>
           </div>
         </div>
       </nav>
 
-      <main class="container mx-auto px-4 py-8 max-w-4xl">
-        <component :is="currentComponent" />
+      <main
+        id="main-content"
+        class="site-container main-content"
+      >
+        <LoginView v-if="!isAuthenticated" />
+        <component
+          :is="currentComponent"
+          v-else
+          @navigate="activeView = $event"
+        />
       </main>
+    </template>
 
-      <footer class="mt-12 pt-6 border-t border-gray-200">
-        <div class="container mx-auto px-4 text-center text-xs text-gray-500">
-          © 2026 DDEMP Ouémé — Plateforme de gestion du personnel
+    <footer class="site-footer">
+      <div class="site-container footer-inner">
+        <div>
+          <strong>DDEMP de l’Ouémé</strong>
+          <p>Plateforme de gestion du personnel</p>
         </div>
-      </footer>
-    </div>
+        <p class="footer-note">
+          Un service de la Direction départementale des enseignements maternel et primaire.
+        </p>
+      </div>
+    </footer>
   </div>
 </template>
 
@@ -87,10 +122,10 @@ import InscriptionView from './views/InscriptionView.vue';
 import EffectifsView from './views/EffectifsView.vue';
 import RHView from './views/RHView.vue';
 
-const { user, role, actif, chargement: chargementAuth, login, logout, getSession, isAuthenticated, isRh, isCcs, isDirecteur } = useAuth();
+const { user, role, chargement: chargementAuth, logout, getSession, isAuthenticated } = useAuth();
 
 const roleLabel = computed(() => {
-  const labels = { rh: 'Agent RH', ccs: 'CCS', directeur: 'Directeur d\'école' };
+  const labels = { rh: 'Agent RH', ccs: 'CCS', directeur: 'Directeur d’école' };
   return labels[role.value] || 'Utilisateur';
 });
 
@@ -102,6 +137,16 @@ const navItems = [
   { id: 'effectifs', label: 'Effectifs', roles: ['rh', 'ccs', 'directeur'] },
   { id: 'rh', label: 'Administration RH', roles: ['rh'] },
 ];
+
+const navItemsFiltres = computed(() => {
+  const roleActuel = role.value;
+  if (!roleActuel) {
+    return navItems.filter((item) => item.roles.includes('tous'));
+  }
+  return navItems.filter((item) =>
+    item.roles.includes(roleActuel) || item.roles.includes('tous')
+  );
+});
 
 const activeView = ref('home');
 
@@ -120,20 +165,5 @@ async function deconnexion() {
   activeView.value = 'home';
 }
 
-// Initialiser la session au chargement
 getSession();
 </script>
-
-<style scoped>
-.header {
-  background: linear-gradient(to right, #14532d 33.33%, #fcd116 33.33%, #fcd116 66.66%, #ce1126 66.66%, #ce1126 100%);
-  padding: 1.5rem 0;
-  color: white;
-}
-.flag-band {
-  height: 4px;
-}
-.flag-green { background-color: #14532d; }
-.flag-yellow { background-color: #fcd116; }
-.flag-red { background-color: #ce1126; }
-</style>

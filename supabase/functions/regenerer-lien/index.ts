@@ -59,7 +59,7 @@ serve(async (req: Request) => {
 
     if (!type_inscription || !['bureau_cs', 'directeur', 'enseignant'].includes(type_inscription)) {
       return new Response(
-        JSON.stringify({ error: 'Type d\'inscription requis (bureau_cs, directeur, enseignant)' }),
+        JSON.stringify({ error: "Type d'inscription requis (bureau_cs, directeur, enseignant)" }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
       );
     }
@@ -70,7 +70,7 @@ serve(async (req: Request) => {
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('');
 
-    // Calculer le hash SHA-256 du jeton
+    // Calculer le hash SHA-256 du jeton (format identique utilisé lors de la vérification)
     const hashBuffer = await crypto.subtle.digest('SHA-256', tokenBytes);
     const hashArray = Array.from(new Uint8Array(hashBuffer));
     const jetonHash = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -87,8 +87,9 @@ serve(async (req: Request) => {
 
     if (upsertError) throw upsertError;
 
-    // Construire l'adresse complète du lien
-    const lienComplet = `${new URL(req.url).origin}/inscription-${type_inscription}.html?token=${token}`;
+    // Construire l'adresse complète du lien via APP_URL / SITE_URL avec repli sur l'origine requête
+    const appUrl = Deno.env.get('APP_URL') || Deno.env.get('SITE_URL') || `${new URL(req.url).origin}`;
+    const lienComplet = `${appUrl}/inscription-${type_inscription}.html?token=${token}`;
 
     // Tracer l'action
     await supabase.from('journal_actions').insert({
@@ -105,7 +106,7 @@ serve(async (req: Request) => {
         type_inscription,
         lien: lienComplet,
         token,
-        message: 'Lien régénéré. L'ancien jeton n\'est plus valide.',
+        message: 'Lien régénéré. L ancien jeton n est plus valide.',
       }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     );

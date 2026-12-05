@@ -1,47 +1,104 @@
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-gray-50">
-    <div class="card w-full max-w-md">
-      <div class="text-center mb-6">
-        <div class="text-benne-green text-2xl font-bold mb-2">DDEMP Ouémé</div>
-        <p class="text-sm text-gray-600">Connexion à la plateforme de gestion du personnel</p>
+  <div class="login-layout">
+    <section class="login-intro">
+      <p class="eyebrow">
+        Accès sécurisé
+      </p>
+      <h2>Connectez-vous à votre espace</h2>
+      <p>
+        La plateforme permet aux agents habilités de gérer et de consulter les
+        informations du personnel de la DDEMP de l’Ouémé.
+      </p>
+      <div class="login-notice">
+        <span
+          class="notice-symbol"
+          aria-hidden="true"
+        >i</span>
+        <p>Les accès sont réservés aux utilisateurs disposant d’un compte actif.</p>
+      </div>
+    </section>
+
+    <section
+      class="login-panel"
+      aria-labelledby="login-title"
+    >
+      <div class="login-panel-heading">
+        <div
+          class="login-lock"
+          aria-hidden="true"
+        >
+          ↗
+        </div>
+        <div>
+          <p class="eyebrow">
+            Espace personnel
+          </p>
+          <h3 id="login-title">
+            Se connecter
+          </h3>
+        </div>
       </div>
 
-      <form @submit.prevent="connexion" class="space-y-4">
+      <form
+        class="login-form"
+        @submit.prevent="connexion"
+      >
         <div>
-          <label class="label-field">Adresse électronique</label>
+          <label
+            class="label-field"
+            for="login-email"
+          >Adresse électronique</label>
           <input
-            type="email"
+            id="login-email"
             v-model="credentials.email"
+            type="email"
             class="input-field"
             placeholder="nom@exemple.bj"
+            autocomplete="username"
             required
-          />
+          >
         </div>
 
         <div>
-          <label class="label-field">Mot de passe</label>
+          <label
+            class="label-field"
+            for="login-password"
+          >Mot de passe</label>
           <input
-            type="password"
+            id="login-password"
             v-model="credentials.password"
+            type="password"
             class="input-field"
+            autocomplete="current-password"
             required
-          />
+          >
         </div>
 
-        <button type="submit" class="btn-primary w-full" :disabled="chargement">
-          Se connecter
+        <button
+          type="submit"
+          class="btn-primary login-submit"
+          :disabled="chargement"
+        >
+          {{ chargement ? 'Connexion en cours…' : 'Se connecter' }}
         </button>
       </form>
 
-      <div v-if="erreur" class="mt-4 p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700">
+      <div
+        v-if="erreur"
+        class="message-error"
+        role="alert"
+      >
         {{ erreur }}
       </div>
 
-      <div v-if="infoCompte" class="mt-6 pt-6 border-t border-gray-200 text-sm text-gray-600">
-        <p>Si vous n'avez pas encore de compte, commencez par <a href="#" class="text-blue-600 hover:underline">s'inscrire via un lien public</a>.</p>
-        <p class="mt-2">En cas d'oubli de mot de passe, adressez-vous au RH.</p>
+      <div
+        v-if="infoCompte"
+        class="login-help"
+      >
+        <p>Vous n’avez pas encore de compte ? Utilisez le lien d’inscription communiqué par votre service.</p>
+        <p>En cas d’oubli de mot de passe, adressez-vous au service des ressources humaines.</p>
       </div>
-    </div>
+    </section>
   </div>
 </template>
 

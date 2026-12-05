@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.50.0';
+import * as crypto from 'https://deno.land/std@0.224.0/crypto/mod.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -7,11 +8,18 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function estUuidValide(id: string): boolean {
+  return UUID_REGEX.test(id);
+}
+
 function genererMotDeProvisoire(): string {
   const caracteres = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  const bytes = crypto.getRandomValues(new Uint8Array(10));
   let mdp = '';
   for (let i = 0; i < 10; i++) {
-    mdp += caracteres.charAt(Math.floor(Math.random() * caracteres.length));
+    mdp += caracteres.charAt(bytes[i] % caracteres.length);
   }
   return mdp;
 }
@@ -68,6 +76,13 @@ serve(async (req: Request) => {
     if (!utilisateur_id) {
       return new Response(
         JSON.stringify({ error: 'utilisateur_id requis' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      );
+    }
+
+    if (!estUuidValide(utilisateur_id)) {
+      return new Response(
+        JSON.stringify({ error: 'Identifiant utilisateur invalide (UUID attendu)' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
       );
     }
