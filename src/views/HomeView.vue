@@ -1,74 +1,75 @@
 <template>
-  <div class="space-y-6">
-    <div class="card">
-      <h2 class="text-lg font-semibold text-benne-green mb-4">Bienvenue sur la plateforme de gestion du personnel</h2>
-      <p class="text-gray-700 mb-4">
-        Cette application permet à la DDEMP de Ouémé de gérer les fiches de personnel des enseignants,
-        directeurs d'école et agents du bureau de la circonscription scolaire.
+  <div class="max-w-4xl mx-auto space-y-6">
+    <section class="card space-y-3">
+      <p class="text-xs uppercase tracking-wider text-[#64748B] font-semibold">
+        Direction Départementale des Enseignements Maternel et Primaire — Ouémé
+      </p>
+      <h1 class="text-2xl font-semibold text-[#263445]">
+        Plateforme de gestion du personnel
+      </h1>
+      <p class="text-sm text-[#64748B]">
+        Outil officiel de collecte, de suivi des effectifs et de génération du cahier de contrôle du personnel des circonscriptions scolaires et des écoles maternelles et primaires de l'Ouémé.
       </p>
 
-      <div class="grid md:grid-cols-3 gap-4">
-        <div class="card p-4 border-b-4 border-benne-blue">
-          <h3 class="font-semibold text-benne-blue mb-2">Inscription</h3>
-          <p class="text-sm text-gray-600 mb-4">
-            Soumettre une fiche d'inscription via un lien public.
+      <div class="flex flex-wrap gap-3 pt-3">
+        <router-link to="/connexion" class="btn-primary">
+          Connexion CCS / Directeur
+        </router-link>
+        <router-link to="/rh" class="btn-secondary">
+          Portail RH (DDEMP)
+        </router-link>
+      </div>
+    </section>
+
+    <section class="card space-y-4">
+      <h2 class="text-base font-semibold text-[#263445]">
+        Organisation des 5 accès de la plateforme
+      </h2>
+      <p class="text-sm text-[#64748B]">
+        Chaque profil accède à la plateforme par son lien dédié. Les formulaires d'inscription du personnel sont protégés par un jeton communiqué par le service RH ou par votre responsable.
+      </p>
+
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="border border-[#E2E8F0] rounded-md p-4 bg-[#F7F8FA]">
+          <div class="text-sm font-semibold text-[#263445]">1. Portail RH (DDEMP)</div>
+          <p class="text-xs text-[#64748B] mt-1">
+            Connexion et création de compte RH contrôlée, gestion des référentiels, génération des liens, consultation et export départemental.
           </p>
-          <button class="btn-primary text-sm">Accéder aux formulaires</button>
+          <div class="mt-3">
+            <router-link to="/rh" class="text-xs font-medium text-[#55758F] hover:text-[#45647E] underline">
+              Ouvrir le portail RH
+            </router-link>
+          </div>
         </div>
-        <div class="card p-4 border-b-4 border-benne-green">
-          <h3 class="font-semibold text-benne-green mb-2">Effectifs</h3>
-          <p class="text-sm text-gray-600 mb-4">
-            Consulter les effectifs officiels validés par circonscription ou école.
+
+        <div class="border border-[#E2E8F0] rounded-md p-4 bg-[#F7F8FA]">
+          <div class="text-sm font-semibold text-[#263445]">2. Chef de Circonscription Scolaire (CCS)</div>
+          <p class="text-xs text-[#64748B] mt-1">
+            Lien protégé : création de la circonscription scolaire, enregistrement immédiat du CCS et activation directe de son espace.
           </p>
-          <button class="btn-primary text-sm">Voir les effectifs</button>
         </div>
-        <div class="card p-4 border-b-4 border-benne-orange">
-          <h3 class="font-semibold text-benne-orange mb-2">Export</h3>
-          <p class="text-sm text-gray-600 mb-4">
-            Exporter le cahier de contrôle au format Excel.
+
+        <div class="border border-[#E2E8F0] rounded-md p-4 bg-[#F7F8FA]">
+          <div class="text-sm font-semibold text-[#263445]">3. Personnel administratif de la CS</div>
+          <p class="text-xs text-[#64748B] mt-1">
+            Lien protégé : rattachement à une circonscription existante et enregistrement immédiat au bureau de la CS (sans compte).
           </p>
-          <button class="btn-primary text-sm">Exporter</button>
+        </div>
+
+        <div class="border border-[#E2E8F0] rounded-md p-4 bg-[#F7F8FA]">
+          <div class="text-sm font-semibold text-[#263445]">4. Directeurs d'école</div>
+          <p class="text-xs text-[#64748B] mt-1">
+            Lien protégé : création de l'école (maternelle ou primaire), ouverture des classes, enregistrement immédiat et activation de l'espace directeur.
+          </p>
+        </div>
+
+        <div class="border border-[#E2E8F0] rounded-md p-4 bg-[#F7F8FA] sm:col-span-2">
+          <div class="text-sm font-semibold text-[#263445]">5. Enseignants</div>
+          <p class="text-xs text-[#64748B] mt-1">
+            Lien protégé : choix de la circonscription, de l'école et de la classe ouverte. La fiche est soumise au directeur de l'école pour confirmation ou rejet motivé.
+          </p>
         </div>
       </div>
-    </div>
-
-    <div class="card">
-      <h3 class="font-semibold mb-4">Règles de retraite applicables (loi n° 2015-19)</h3>
-      <table class="w-full text-sm border-collapse border border-gray-200">
-        <thead>
-          <tr class="bg-gray-50">
-            <th class="px-3 py-2 text-left border-b border-gray-200 text-gray-600">Catégorie</th>
-            <th class="px-3 py-2 text-left border-b border-gray-200 text-gray-600">Âge limite</th>
-            <th class="px-3 py-2 text-left border-b border-gray-200 text-gray-600">Référence légale</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td class="px-3 py-2 border-b border-gray-100">A</td>
-            <td class="px-3 py-2 border-b border-gray-100">60 ans</td>
-            <td class="px-3 py-2 border-b border-gray-100">loi n° 2015-19, code des pensions</td>
-          </tr>
-          <tr>
-            <td class="px-3 py-2 border-b border-gray-100">B</td>
-            <td class="px-3 py-2 border-b border-gray-100">58 ans</td>
-            <td class="px-3 py-2 border-b border-gray-100">loi n° 2015-19, code des pensions</td>
-          </tr>
-          <tr>
-            <td class="px-3 py-2 border-b border-gray-100">C</td>
-            <td class="px-3 py-2 border-b border-gray-100">55 ans</td>
-            <td class="px-3 py-2 border-b border-gray-100">loi n° 2015-19, code des pensions</td>
-          </tr>
-          <tr>
-            <td class="px-3 py-2 border-b border-gray-100">D</td>
-            <td class="px-3 py-2 border-b border-gray-100">55 ans</td>
-            <td class="px-3 py-2 border-b border-gray-100">loi n° 2015-19, code des pensions</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    </section>
   </div>
 </template>
-
-<script setup>
-/* Vue d'accueil — Page principale */
-</script>

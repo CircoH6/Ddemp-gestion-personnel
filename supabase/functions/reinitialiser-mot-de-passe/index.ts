@@ -7,11 +7,20 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-function genererMotDeProvisoire(): string {
+function jsonResponse(payload: unknown, status = 200): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+}
+
+function genererMotDePasseProvisoire(): string {
   const caracteres = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  const octets = new Uint8Array(12);
+  crypto.getRandomValues(octets);
   let mdp = '';
-  for (let i = 0; i < 10; i++) {
-    mdp += caracteres.charAt(Math.floor(Math.random() * caracteres.length));
+  for (let i = 0; i < octets.length; i++) {
+    mdp += caracteres.charAt(octets[i] % caracteres.length);
   }
   return mdp;
 }
@@ -28,13 +37,9 @@ serve(async (req: Request) => {
       auth: { persistSession: false },
     });
 
-    // Vérifier l'authentification et le rôle RH
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
-      return new Response(
-        JSON.stringify({ error: 'Authentification requise' }),
-        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-      );
+      return jsonResponse({ error: 'Authentification requise' }, 401);
     }
 
     const { data: { user }, error: authError } = await supabase.auth.getUser(
@@ -42,13 +47,9 @@ serve(async (req: Request) => {
     );
 
     if (authError || !user) {
-      return new Response(
-        JSON.stringify({ error: 'Utilisateur non authentifié' }),
-        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-      );
+      return jsonResponse({ error: 'Utilisateur non authentifié' }, 401);
     }
 
-    // Vérifier que l'utilisateur est RH
     const { data: utilisateur, error: userError } = await supabase
       .from('utilisateurs')
       .select('role, actif')
@@ -56,23 +57,16 @@ serve(async (req: Request) => {
       .single();
 
     if (userError || !utilisateur || utilisateur.role !== 'rh' || !utilisateur.actif) {
-      return new Response(
-        JSON.stringify({ error: 'Réservé au RH' }),
-        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-      );
+      return jsonResponse({ error: 'Réservé au RH' }, 403);
     }
 
     const body = await req.json();
     const { utilisateur_id } = body;
 
     if (!utilisateur_id) {
-      return new Response(
-        JSON.stringify({ error: 'utilisateur_id requis' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-      );
+      return jsonResponse({ error: 'utilisateur_id requis' }, 400);
     }
 
-    // Vérifier que le compte cible existe
     const { data: cible, error: cibleError } = await supabase
       .from('utilisateurs')
       .select('id, role, nom_affichage, email')
@@ -80,16 +74,11 @@ serve(async (req: Request) => {
       .single();
 
     if (cibleError || !cible) {
-      return new Response(
-        JSON.stringify({ error: 'Compte introuvable' }),
-        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-      );
+      return jsonResponse({ error: 'Compte introuvable' }, 404);
     }
 
-    // Générer un mot de passe provisoire
-    const nouveauMotDePasse = genererMotDeProvisoire();
+    const nouveauMotDePasse = genererMotDePasseProvisoire();
 
-    // Mettre à jour le mot de passe via l'auth admin API
     const { error: updateError } = await supabase.auth.admin.updateUserById(
       utilisateur_id,
       { password: nouveauMotDePasse },
@@ -97,7 +86,6 @@ serve(async (req: Request) => {
 
     if (updateError) throw updateError;
 
-    // Tracer l'action
     await supabase.from('journal_actions').insert({
       acteur_type: 'utilisateur',
       acteur_id: user.id,
@@ -107,19 +95,14 @@ serve(async (req: Request) => {
       details: { role_cible: cible.role },
     });
 
-    return new Response(
-      JSON.stringify({
-        utilisateur_id: cible.id,
-        nom_affichage: cible.nom_affichage,
-        mot_de_passe_provisoire: nouveauMotDePasse,
-        message: 'Mot de passe réinitialisé. Communiquez ce mot de passe à l\'utilisateur de manière sécurisée.',
-      }),
-      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-    );
+    return jsonResponse({
+      utilisateur_id: cible.id,
+      nom_affichage: cible.nom_affichage,
+      mot_de_passe_provisoire: nouveauMotDePasse,
+      message: 'Mot de passe réinitialisé. Communiquez ce mot de passe à l\'utilisateur de manière sécurisée.',
+    });
   } catch (err) {
-    return new Response(
-      JSON.stringify({ error: err.message || 'Erreur interne du serveur' }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-    );
+    const message = err instanceof Error ? err.message : 'Erreur interne du serveur';
+    return jsonResponse({ error: message }, 500);
   }
 });

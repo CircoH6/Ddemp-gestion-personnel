@@ -1,17 +1,13 @@
 -- =====================================================================
 -- Plateforme de gestion du personnel — DDEMP Ouémé
--- Schéma proposé (Phase 1 : conception).
---
--- Ce fichier est une PROPOSITION. Il n'a pas encore été appliqué dans
--- Supabase. Il doit être validé (voir docs/05-points-a-valider.md) avant
--- d'être exécuté.
+-- Schéma de référence (Phase 3 : aligné sur le Cahier des Charges).
 --
 -- Ordre du fichier :
 --   1. Utilitaires
 --   2. Référentiels et paramètres
 --   3. Structure (circonscriptions, écoles, classes)
 --   4. Comptes utilisateurs
---   5. Inscriptions (soumissions publiques) et effectifs officiels
+--   5. Inscriptions et effectifs officiels
 --   6. Décisions et journal des actions
 --   7. Calculs automatiques et vue des effectifs
 --   8. Règles d'accès (Row Level Security)
@@ -23,9 +19,7 @@
 -- ---------------------------------------------------------------------
 -- 1. Utilitaires
 -- ---------------------------------------------------------------------
--- (gen_random_uuid() fait partie de PostgreSQL : aucune extension n'est nécessaire.)
 
--- Normalise un texte libre : majuscules, espaces réduits.
 create or replace function public.normaliser_texte(v text)
 returns text
 language sql
@@ -35,7 +29,6 @@ as $$
   select upper(regexp_replace(trim(coalesce(v, '')), '\s+', ' ', 'g'));
 $$;
 
--- Normalise un matricule : majuscules, sans espaces, tirets ni points.
 create or replace function public.normaliser_matricule(v text)
 returns text
 language sql
@@ -49,9 +42,6 @@ $$;
 -- 2. Référentiels et paramètres
 -- ---------------------------------------------------------------------
 
--- Listes de valeurs configurables par le RH.
--- Types : statut_actuel, statut_ancien, corps_grade, fonction_bureau, fonction_ecole.
--- Pour corps_grade, la colonne categorie (A, B, C, D) sert au calcul de la date de retraite.
 create table public.referentiels (
   id smallint generated always as identity primary key,
   type text not null check (type in ('statut_actuel', 'statut_ancien', 'corps_grade', 'fonction_bureau', 'fonction_ecole')),
@@ -62,16 +52,12 @@ create table public.referentiels (
   unique (type, libelle)
 );
 
--- Années pour lesquelles une note d'évaluation est demandée (2022, 2023, 2024 dans le cahier).
 create table public.annees_evaluation (
   annee smallint primary key check (annee between 2000 and 2100),
   ordre smallint not null,
   actif boolean not null default true
 );
 
--- Règle de retraite : âge limite par catégorie administrative.
--- Valeurs confirmées par la DDEMP (loi n° 2015-19 : A=60, B=58, C=55, D=55)
--- et saisies dans le projet Supabase `ddemp-oueme` (voir docs/05-points-a-valider.md, point A1).
 create table public.regles_retraite (
   categorie text primary key check (categorie in ('A', 'B', 'C', 'D')),
   age_limite smallint not null check (age_limite between 50 and 70),
@@ -85,10 +71,11 @@ create table public.parametres (
   description text
 );
 
--- Les trois liens d'inscription publics. Le jeton n'est jamais stocké en clair :
--- seul son condensat (SHA-256) est conservé. Le lien transmis contient le jeton.
+-- Les cinq liens distincts :
+-- 'rh' (invitation contrôlée pour création de compte RH),
+-- 'ccs', 'agent_cs', 'directeur', 'enseignant'.
 create table public.liens_publics (
-  type_inscription text primary key check (type_inscription in ('bureau_cs', 'directeur', 'enseignant')),
+  type_inscription text primary key check (type_inscription in ('rh', 'ccs', 'agent_cs', 'directeur', 'enseignant')),
   jeton_hash text not null,
   actif boolean not null default true,
   modifie_le timestamptz not null default now()
@@ -107,7 +94,6 @@ create table public.circonscriptions (
 
 create unique index idx_circonscriptions_nom_unique on public.circonscriptions (nom_normalise);
 
--- Les huit classes standards du cahier des charges.
 create table public.classes_standards (
   id smallint generated always as identity primary key,
   code text not null unique,
@@ -129,7 +115,6 @@ create table public.ecoles (
 create unique index idx_ecoles_nom_par_circonscription
   on public.ecoles (circonscription_id, nom_normalise);
 
--- Classes réellement ouvertes dans une école. Aucune classe n'est créée automatiquement.
 create table public.ecole_classes (
   id uuid primary key default gen_random_uuid(),
   ecole_id uuid not null references public.ecoles (id) on delete cascade,
@@ -138,7 +123,6 @@ create table public.ecole_classes (
   unique (ecole_id, classe_standard_id)
 );
 
--- Le type de la classe doit correspondre au type de l'école.
 create or replace function public.verifier_type_classe()
 returns trigger
 language plpgsql
@@ -169,8 +153,8 @@ create trigger trg_ecole_classes_type
 -- ---------------------------------------------------------------------
 -- 4. Comptes utilisateurs
 -- ---------------------------------------------------------------------
--- Un compte est distinct d'une fiche de personnel. Le RH, le CCS et le directeur
--- ont un compte ; les enseignants et les agents du bureau n'en ont pas.
+-- Le RH, le CCS et le directeur ont un compte (activé immédiatement à
+-- l'inscription pour CCS et directeur). Les enseignants et agents CS n'en ont pas.
 create table public.utilisateurs (
   id uuid primary key references auth.users (id) on delete cascade,
   role text not null check (role in ('rh', 'ccs', 'directeur')),
@@ -189,10 +173,9 @@ create table public.utilisateurs (
 );
 
 -- ---------------------------------------------------------------------
--- 5. Inscriptions (soumissions publiques) et effectifs officiels
+-- 5. Inscriptions et effectifs officiels
 -- ---------------------------------------------------------------------
 
--- Vérifie que les notes d'évaluation ne portent que sur des années autorisées.
 create or replace function public.verifier_notes_evaluation(p_notes jsonb)
 returns boolean
 language plpgsql
@@ -218,12 +201,10 @@ begin
 end;
 $$;
 
--- Soumissions reçues par les trois liens publics. Tant qu'une inscription
--- n'est pas confirmée, elle ne se trouve pas dans la table personnel.
 create table public.inscriptions (
   id uuid primary key default gen_random_uuid(),
   reference text not null unique,
-  type_inscription text not null check (type_inscription in ('bureau_cs', 'directeur', 'enseignant')),
+  type_inscription text not null check (type_inscription in ('ccs', 'agent_cs', 'directeur', 'enseignant')),
   statut text not null default 'en_attente' check (statut in ('en_attente', 'confirmee', 'rejetee', 'supprimee')),
 
   -- Identité
@@ -259,10 +240,10 @@ create table public.inscriptions (
   ecole_id uuid references public.ecoles (id) on delete restrict,
   ecole_classe_id uuid references public.ecole_classes (id) on delete restrict,
 
-  -- Compte créé par la personne (CCS, directeur)
+  -- Compte créé (CCS, directeur)
   utilisateur_id uuid references public.utilisateurs (id),
 
-  -- Décision
+  -- Décision (enseignants uniquement)
   motif_rejet text,
   decideur_id uuid references public.utilisateurs (id),
   decide_le timestamptz,
@@ -272,9 +253,9 @@ create table public.inscriptions (
   cree_le timestamptz not null default now(),
   modifie_le timestamptz not null default now(),
 
-  constraint chk_inscriptions_ccs check (not est_ccs or type_inscription = 'bureau_cs'),
+  constraint chk_inscriptions_ccs check (est_ccs = (type_inscription = 'ccs')),
   constraint chk_inscriptions_affectation check (
-    (type_inscription = 'bureau_cs'
+    (type_inscription in ('ccs', 'agent_cs')
       and ecole_id is null and ecole_classe_id is null and assure_cours is null)
     or (type_inscription = 'directeur'
       and ecole_id is not null and assure_cours is not null
@@ -287,32 +268,25 @@ create table public.inscriptions (
     and date_naissance < date_arrivee_poste
     and date_naissance < date_arrivee_departement
     and date_premiere_prise_service <= date_arrivee_poste
+    and date_premiere_prise_service <= date_arrivee_departement
   ),
   constraint chk_inscriptions_motif_rejet check (
     statut <> 'rejetee' or (motif_rejet is not null and char_length(trim(motif_rejet)) >= 5)
   )
 );
 
--- Un même matricule ne peut être soumis qu'une fois en attente.
+-- Un même matricule ne peut être soumis qu'une fois en attente (enseignants).
 create unique index idx_inscriptions_matricule_en_attente
   on public.inscriptions (matricule_normalise)
   where statut = 'en_attente';
 
--- Une seule inscription de CCS en attente par circonscription.
-create unique index idx_inscriptions_ccs_en_attente
-  on public.inscriptions (circonscription_id)
-  where statut = 'en_attente' and est_ccs;
-
--- Une seule inscription de directeur en attente par école.
-create unique index idx_inscriptions_directeur_en_attente
-  on public.inscriptions (ecole_id)
-  where statut = 'en_attente' and type_inscription = 'directeur';
-
--- Effectifs officiels. Une ligne est créée uniquement par la validation d'une inscription.
+-- Effectifs officiels :
+-- - Enregistrement immédiat pour 'ccs', 'agent_cs', 'directeur' (valide_par NULL)
+-- - Enregistrement après confirmation du Directeur pour 'enseignant' (valide_par = Directeur)
 create table public.personnel (
   id uuid primary key default gen_random_uuid(),
   inscription_id uuid not null unique references public.inscriptions (id) on delete restrict,
-  type_agent text not null check (type_agent in ('bureau_cs', 'directeur', 'enseignant')),
+  type_agent text not null check (type_agent in ('ccs', 'agent_cs', 'directeur', 'enseignant')),
 
   -- Identité
   nom_prenoms text not null,
@@ -347,19 +321,20 @@ create table public.personnel (
   ecole_id uuid references public.ecoles (id) on delete restrict,
   ecole_classe_id uuid references public.ecole_classes (id) on delete restrict,
 
-  -- Validation
-  valide_par uuid not null references public.utilisateurs (id),
+  -- Validation (NULL si enregistrement immédiat ; renseigné pour les enseignants validés)
+  valide_par uuid references public.utilisateurs (id),
   valide_le timestamptz not null default now(),
 
-  -- Suppression par le RH (la fiche sort des effectifs mais la trace est conservée)
+  -- Suppression (la fiche sort des effectifs mais la trace est conservée)
   supprime_par uuid references public.utilisateurs (id),
   supprime_le timestamptz,
   supprime_motif text,
 
   cree_le timestamptz not null default now(),
 
+  constraint chk_personnel_ccs check (est_ccs = (type_agent = 'ccs')),
   constraint chk_personnel_affectation check (
-    (type_agent = 'bureau_cs'
+    (type_agent in ('ccs', 'agent_cs')
       and ecole_id is null and ecole_classe_id is null and assure_cours is null)
     or (type_agent = 'directeur'
       and ecole_id is not null and assure_cours is not null
@@ -379,11 +354,8 @@ create unique index idx_personnel_directeur_par_ecole
 
 create unique index idx_personnel_ccs_par_circonscription
   on public.personnel (circonscription_id)
-  where type_agent = 'bureau_cs' and est_ccs and supprime_le is null;
+  where type_agent = 'ccs' and est_ccs and supprime_le is null;
 
--- L'école choisie doit appartenir à la circonscription choisie, et la classe
--- choisie doit être ouverte dans l'école choisie. Ce déclencheur est commun
--- aux deux tables car les noms de colonnes sont identiques.
 create or replace function public.verifier_coherence_affectation()
 returns trigger
 language plpgsql
@@ -428,7 +400,6 @@ create trigger trg_personnel_affectation
   before insert or update on public.personnel
   for each row execute function public.verifier_coherence_affectation();
 
--- Un matricule déjà présent dans les effectifs ne peut pas être soumis à nouveau.
 create or replace function public.verifier_matricule_disponible()
 returns trigger
 language plpgsql
@@ -436,13 +407,13 @@ as $$
 declare
   v_matricule text;
 begin
-  -- Dans un déclencheur « before », la colonne générée n'est pas encore calculée :
-  -- on normalise donc le matricule saisi.
   v_matricule := public.normaliser_matricule(new.matricule);
 
-  if new.statut = 'en_attente' and exists (
+  if new.statut in ('en_attente', 'confirmee') and exists (
     select 1 from public.personnel p
-    where p.matricule_normalise = v_matricule and p.supprime_le is null
+    where p.matricule_normalise = v_matricule
+      and p.supprime_le is null
+      and p.inscription_id is distinct from new.id
   ) then
     raise exception 'MATRICULE_DEJA_ENREGISTRE: ce numéro de matricule est déjà enregistré dans les effectifs.';
   end if;
@@ -459,7 +430,6 @@ create trigger trg_inscriptions_matricule
 -- 6. Décisions et journal des actions
 -- ---------------------------------------------------------------------
 
--- Historique des confirmations et des rejets. Cette table s'enrichit, elle ne se modifie pas.
 create table public.decisions (
   id uuid primary key default gen_random_uuid(),
   inscription_id uuid not null references public.inscriptions (id) on delete restrict,
@@ -472,7 +442,6 @@ create table public.decisions (
   )
 );
 
--- Trace de toutes les actions importantes.
 create table public.journal_actions (
   id uuid primary key default gen_random_uuid(),
   acteur_type text not null check (acteur_type in ('public', 'utilisateur', 'systeme')),
@@ -491,7 +460,6 @@ create index idx_decisions_inscription on public.decisions (inscription_id);
 -- 7. Calculs automatiques et vue des effectifs
 -- ---------------------------------------------------------------------
 
--- Âge : années révolues à la date de référence.
 create or replace function public.calculer_age(p_naissance date, p_reference date default current_date)
 returns smallint
 language sql
@@ -500,7 +468,6 @@ as $$
   select extract(year from age(p_reference::timestamp, p_naissance::timestamp))::smallint;
 $$;
 
--- Ancienneté : durée écoulée depuis une date de début, exprimée en années et mois.
 create or replace function public.calculer_anciennete(p_debut date, p_reference date default current_date)
 returns text
 language plpgsql
@@ -529,8 +496,6 @@ begin
 end;
 $$;
 
--- Date de retraite : date de naissance + âge limite de la catégorie de l'agent.
--- Renvoie NULL si la catégorie est inconnue ou si aucune règle n'est active.
 create or replace function public.calculer_date_retraite(p_naissance date, p_categorie text)
 returns date
 language sql
@@ -541,8 +506,6 @@ as $$
   where r.categorie = p_categorie and r.actif;
 $$;
 
--- Vue des effectifs avec la catégorie, les libellés et les données calculées.
--- security_invoker : les règles d'accès du lecteur s'appliquent aux tables consultées.
 create or replace view public.v_personnel
 with (security_invoker = on)
 as
@@ -551,7 +514,7 @@ select
   p.inscription_id,
   p.type_agent,
   case
-    when p.type_agent = 'bureau_cs' then 'bureau_cs'
+    when p.type_agent in ('ccs', 'agent_cs') then 'bureau_cs'
     when e.type_etablissement = 'maternelle' then 'ecole_maternelle'
     else 'ecole_primaire'
   end as categorie,
@@ -584,8 +547,8 @@ select
   p.ecole_classe_id,
   cs.libelle as classe_libelle,
   case
-    when p.type_agent = 'bureau_cs' then p.service_occupe
-    when p.type_agent = 'directeur' and not p.assure_cours then 'Directeur déchargé de cours'
+    when p.type_agent in ('ccs', 'agent_cs') then p.service_occupe
+    when p.type_agent = 'directeur' and not coalesce(p.assure_cours, false) then 'Directeur déchargé de cours'
     else cs.libelle
   end as cours_tenu_service,
   rg.categorie as categorie_administrative,
@@ -610,61 +573,31 @@ left join public.referentiels rg
 -- ---------------------------------------------------------------------
 -- 8. Règles d'accès (Row Level Security)
 -- ---------------------------------------------------------------------
--- Principe : aucun droit d'écriture direct sur les fiches. Les écritures passent
--- par les fonctions serveur de la section 9, qui vérifient elles-mêmes le périmètre.
 
 create or replace function public.mon_role()
-returns text
-language sql
-stable
-security definer
-set search_path = public
-as $$
+returns text language sql stable security definer set search_path = public as $$
   select u.role from public.utilisateurs u where u.id = auth.uid() and u.actif;
 $$;
 
 create or replace function public.ma_circonscription_id()
-returns uuid
-language sql
-stable
-security definer
-set search_path = public
-as $$
+returns uuid language sql stable security definer set search_path = public as $$
   select u.circonscription_id from public.utilisateurs u where u.id = auth.uid() and u.actif;
 $$;
 
 create or replace function public.mon_ecole_id()
-returns uuid
-language sql
-stable
-security definer
-set search_path = public
-as $$
+returns uuid language sql stable security definer set search_path = public as $$
   select u.ecole_id from public.utilisateurs u where u.id = auth.uid() and u.actif;
 $$;
 
 create or replace function public.est_rh()
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $$
+returns boolean language sql stable security definer set search_path = public as $$
   select coalesce(public.mon_role() = 'rh', false);
 $$;
 
--- Un effectif officiel est-il visible par l'utilisateur courant ?
--- RH : tout le département. CCS : sa circonscription. Directeur : son école (lui compris).
 create or replace function public.personnel_visible(p_circonscription_id uuid, p_ecole_id uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $$
+returns boolean language sql stable security definer set search_path = public as $$
   select exists (
-    select 1
-    from public.utilisateurs u
+    select 1 from public.utilisateurs u
     where u.id = auth.uid() and u.actif
       and (
         u.role = 'rh'
@@ -674,24 +607,15 @@ as $$
   );
 $$;
 
--- Une inscription est-elle visible par l'utilisateur courant ?
--- RH : tout le département. CCS : sa circonscription.
--- Directeur : les enseignants de son école, ainsi que sa propre inscription.
 create or replace function public.inscription_visible(
   p_circonscription_id uuid,
   p_ecole_id uuid,
   p_type text,
   p_utilisateur_id uuid
 )
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $$
+returns boolean language sql stable security definer set search_path = public as $$
   select exists (
-    select 1
-    from public.utilisateurs u
+    select 1 from public.utilisateurs u
     where u.id = auth.uid() and u.actif
       and (
         u.role = 'rh'
@@ -705,15 +629,9 @@ as $$
 $$;
 
 create or replace function public.circonscription_visible(p_circonscription_id uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $$
+returns boolean language sql stable security definer set search_path = public as $$
   select exists (
-    select 1
-    from public.utilisateurs u
+    select 1 from public.utilisateurs u
     left join public.ecoles e on e.id = u.ecole_id
     where u.id = auth.uid() and u.actif
       and (
@@ -725,15 +643,9 @@ as $$
 $$;
 
 create or replace function public.ecole_visible(p_ecole_id uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $$
+returns boolean language sql stable security definer set search_path = public as $$
   select exists (
-    select 1
-    from public.utilisateurs u
+    select 1 from public.utilisateurs u
     join public.ecoles e on e.id = p_ecole_id
     where u.id = auth.uid() and u.actif
       and (
@@ -745,15 +657,9 @@ as $$
 $$;
 
 create or replace function public.decision_visible(p_inscription_id uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $$
+returns boolean language sql stable security definer set search_path = public as $$
   select exists (
-    select 1
-    from public.inscriptions i
+    select 1 from public.inscriptions i
     where i.id = p_inscription_id
       and (
         public.inscription_visible(i.circonscription_id, i.ecole_id, i.type_inscription, i.utilisateur_id)
@@ -777,76 +683,31 @@ alter table public.personnel enable row level security;
 alter table public.decisions enable row level security;
 alter table public.journal_actions enable row level security;
 
--- Référentiels : lecture pour tous les comptes, gestion par le RH.
-create policy referentiels_select on public.referentiels
-  for select to authenticated using (true);
-create policy referentiels_rh on public.referentiels
-  for all to authenticated using (public.est_rh()) with check (public.est_rh());
-
-create policy annees_evaluation_select on public.annees_evaluation
-  for select to authenticated using (true);
-create policy annees_evaluation_rh on public.annees_evaluation
-  for all to authenticated using (public.est_rh()) with check (public.est_rh());
-
-create policy regles_retraite_select on public.regles_retraite
-  for select to authenticated using (true);
-create policy regles_retraite_rh on public.regles_retraite
-  for all to authenticated using (public.est_rh()) with check (public.est_rh());
-
-create policy parametres_select on public.parametres
-  for select to authenticated using (true);
-create policy parametres_rh on public.parametres
-  for all to authenticated using (public.est_rh()) with check (public.est_rh());
-
--- Les liens publics ne sont pas lisibles directement : ils sont gérés par une fonction serveur.
-create policy liens_publics_rh on public.liens_publics
-  for all to authenticated using (public.est_rh()) with check (public.est_rh());
-
-create policy classes_standards_select on public.classes_standards
-  for select to authenticated using (true);
-
-create policy circonscriptions_select on public.circonscriptions
-  for select to authenticated using (public.circonscription_visible(id));
-
-create policy ecoles_select on public.ecoles
-  for select to authenticated using (public.ecole_visible(id));
-
-create policy ecole_classes_select on public.ecole_classes
-  for select to authenticated using (public.ecole_visible(ecole_id));
-
--- Comptes : chacun voit le sien, le RH voit tout.
-create policy utilisateurs_select on public.utilisateurs
-  for select to authenticated using (id = auth.uid() or public.est_rh());
-
--- Inscriptions : lecture selon le périmètre. La personne voit aussi la sienne,
--- même si son compte n'est pas encore actif (pour suivre l'avancement de sa fiche).
-create policy inscriptions_select on public.inscriptions
-  for select to authenticated
-  using (
-    public.inscription_visible(circonscription_id, ecole_id, type_inscription, utilisateur_id)
-    or utilisateur_id = auth.uid()
-  );
-
--- Effectifs officiels : lecture selon le périmètre. Le RH voit aussi les fiches supprimées (archives).
-create policy personnel_select on public.personnel
-  for select to authenticated
-  using (
-    public.est_rh()
-    or (public.personnel_visible(circonscription_id, ecole_id) and supprime_le is null)
-  );
-
-create policy decisions_select on public.decisions
-  for select to authenticated using (public.decision_visible(inscription_id));
-
-create policy journal_actions_select on public.journal_actions
-  for select to authenticated using (public.est_rh());
+create policy referentiels_select on public.referentiels for select to authenticated using (true);
+create policy referentiels_rh on public.referentiels for all to authenticated using (public.est_rh()) with check (public.est_rh());
+create policy annees_evaluation_select on public.annees_evaluation for select to authenticated using (true);
+create policy annees_evaluation_rh on public.annees_evaluation for all to authenticated using (public.est_rh()) with check (public.est_rh());
+create policy regles_retraite_select on public.regles_retraite for select to authenticated using (true);
+create policy regles_retraite_rh on public.regles_retraite for all to authenticated using (public.est_rh()) with check (public.est_rh());
+create policy parametres_select on public.parametres for select to authenticated using (true);
+create policy parametres_rh on public.parametres for all to authenticated using (public.est_rh()) with check (public.est_rh());
+create policy liens_publics_rh on public.liens_publics for all to authenticated using (public.est_rh()) with check (public.est_rh());
+create policy classes_standards_select on public.classes_standards for select to authenticated using (true);
+create policy circonscriptions_select on public.circonscriptions for select to authenticated using (public.circonscription_visible(id));
+create policy ecoles_select on public.ecoles for select to authenticated using (public.ecole_visible(id));
+create policy ecole_classes_select on public.ecole_classes for select to authenticated using (public.ecole_visible(ecole_id));
+create policy utilisateurs_select on public.utilisateurs for select to authenticated using (id = auth.uid() or public.est_rh());
+create policy inscriptions_select on public.inscriptions for select to authenticated
+  using (public.inscription_visible(circonscription_id, ecole_id, type_inscription, utilisateur_id) or utilisateur_id = auth.uid());
+create policy personnel_select on public.personnel for select to authenticated
+  using (public.est_rh() or (public.personnel_visible(circonscription_id, ecole_id) and supprime_le is null));
+create policy decisions_select on public.decisions for select to authenticated using (public.decision_visible(inscription_id));
+create policy journal_actions_select on public.journal_actions for select to authenticated using (public.est_rh());
 
 -- ---------------------------------------------------------------------
 -- 9. Fonctions serveur
 -- ---------------------------------------------------------------------
 
--- Confirmer ou rejeter une inscription.
--- Renvoie l'identifiant de la fiche officielle créée, ou NULL en cas de rejet.
 create or replace function public.decider_inscription(
   p_inscription_id uuid,
   p_decision text,
@@ -867,6 +728,10 @@ begin
     raise exception 'NON_AUTORISE: votre compte n''est pas actif.';
   end if;
 
+  if v_role <> 'directeur' then
+    raise exception 'HORS_PERIMETRE: seul le directeur d''école valide ou rejette les inscriptions des enseignants.';
+  end if;
+
   if p_decision not in ('confirmee', 'rejetee') then
     raise exception 'DECISION_INVALIDE: la décision doit être « confirmee » ou « rejetee ».';
   end if;
@@ -884,27 +749,11 @@ begin
     raise exception 'INSCRIPTION_DEJA_TRAITEE: cette inscription a déjà été traitée.';
   end if;
 
-  -- Périmètre de l'utilisateur
-  if v_role = 'directeur' then
-    if v_inscription.type_inscription <> 'enseignant'
-       or v_inscription.ecole_id is distinct from public.mon_ecole_id() then
-      raise exception 'HORS_PERIMETRE: vous ne pouvez traiter que les inscriptions des enseignants de votre école.';
-    end if;
-  elsif v_role = 'ccs' then
-    if v_inscription.est_ccs
-       or v_inscription.type_inscription = 'enseignant'
-       or v_inscription.circonscription_id is distinct from public.ma_circonscription_id() then
-      raise exception 'HORS_PERIMETRE: vous ne pouvez traiter que les inscriptions des directeurs et des agents du bureau de votre circonscription.';
-    end if;
-  elsif v_role = 'rh' then
-    if not v_inscription.est_ccs then
-      raise exception 'HORS_PERIMETRE: le RH valide uniquement les inscriptions des CCS.';
-    end if;
-  else
-    raise exception 'NON_AUTORISE: rôle inconnu.';
+  if v_inscription.type_inscription <> 'enseignant'
+     or v_inscription.ecole_id is distinct from public.mon_ecole_id() then
+    raise exception 'HORS_PERIMETRE: vous ne pouvez traiter que les inscriptions des enseignants de votre école.';
   end if;
 
-  -- Rejet
   if p_decision = 'rejetee' then
     if p_motif is null or char_length(trim(p_motif)) < 5 then
       raise exception 'MOTIF_REQUIS: veuillez indiquer le motif du rejet.';
@@ -928,7 +777,6 @@ begin
     return null;
   end if;
 
-  -- Confirmation : contrôles de doublon
   if exists (
     select 1 from public.personnel p
     where p.matricule_normalise = v_inscription.matricule_normalise and p.supprime_le is null
@@ -936,21 +784,6 @@ begin
     raise exception 'MATRICULE_DEJA_ENREGISTRE: ce numéro de matricule est déjà présent dans les effectifs officiels.';
   end if;
 
-  if v_inscription.type_inscription = 'directeur' and exists (
-    select 1 from public.personnel p
-    where p.ecole_id = v_inscription.ecole_id and p.type_agent = 'directeur' and p.supprime_le is null
-  ) then
-    raise exception 'DIRECTEUR_DEJA_ENREGISTRE: cette école a déjà un directeur enregistré. Supprimez d''abord la fiche de l''ancien directeur.';
-  end if;
-
-  if v_inscription.est_ccs and exists (
-    select 1 from public.personnel p
-    where p.circonscription_id = v_inscription.circonscription_id and p.est_ccs and p.supprime_le is null
-  ) then
-    raise exception 'CCS_DEJA_ENREGISTRE: cette circonscription a déjà un CCS enregistré. Supprimez d''abord la fiche de l''ancien CCS.';
-  end if;
-
-  -- Confirmation : création de la fiche officielle
   insert into public.personnel (
     inscription_id, type_agent,
     nom_prenoms, matricule, nom_epoux, genre, date_naissance, telephone, email,
@@ -984,11 +817,6 @@ begin
   insert into public.decisions (inscription_id, decideur_id, decision, motif)
   values (p_inscription_id, auth.uid(), 'confirmee', null);
 
-  -- Le compte de la personne (CCS, directeur) devient actif.
-  update public.utilisateurs
-  set actif = true, personnel_id = v_personnel_id
-  where id = v_inscription.utilisateur_id;
-
   insert into public.journal_actions (acteur_type, acteur_id, action, cible_type, cible_id, details)
   values ('utilisateur', auth.uid(), 'confirmation_inscription', 'inscription', p_inscription_id,
           jsonb_build_object('reference', v_inscription.reference, 'personnel_id', v_personnel_id));
@@ -997,8 +825,6 @@ begin
 end;
 $$;
 
--- Supprimer une fiche officielle (RH uniquement). La fiche sort des effectifs ;
--- la trace est conservée dans les archives et dans le journal.
 create or replace function public.supprimer_fiche_personnel(p_personnel_id uuid, p_motif text)
 returns void
 language plpgsql
@@ -1006,10 +832,13 @@ security definer
 set search_path = public
 as $$
 declare
+  v_role text;
+  v_mon_personnel_id uuid;
   v_fiche public.personnel%rowtype;
 begin
-  if not public.est_rh() then
-    raise exception 'NON_AUTORISE: seul le RH peut supprimer une fiche.';
+  v_role := public.mon_role();
+  if v_role is null then
+    raise exception 'NON_AUTORISE: votre compte n''est pas actif.';
   end if;
 
   if p_motif is null or char_length(trim(p_motif)) < 5 then
@@ -1023,6 +852,27 @@ begin
 
   if not found then
     raise exception 'FICHE_INTROUVABLE: cette fiche n''existe pas ou a déjà été supprimée.';
+  end if;
+
+  select u.personnel_id into v_mon_personnel_id
+  from public.utilisateurs u
+  where u.id = auth.uid();
+
+  if v_role = 'rh' then
+    null;
+  elsif v_role = 'ccs' then
+    if v_fiche.circonscription_id is distinct from public.ma_circonscription_id() then
+      raise exception 'HORS_PERIMETRE: vous ne pouvez supprimer que les fiches de votre circonscription.';
+    end if;
+    if v_fiche.id = v_mon_personnel_id then
+      raise exception 'NON_AUTORISE: vous ne pouvez pas supprimer votre propre fiche de CCS.';
+    end if;
+  elsif v_role = 'directeur' then
+    if v_fiche.type_agent <> 'enseignant' or v_fiche.ecole_id is distinct from public.mon_ecole_id() then
+      raise exception 'HORS_PERIMETRE: vous ne pouvez supprimer que les fiches des enseignants de votre école.';
+    end if;
+  else
+    raise exception 'NON_AUTORISE: rôle inconnu.';
   end if;
 
   update public.personnel
@@ -1042,12 +892,12 @@ begin
           jsonb_build_object(
             'matricule', v_fiche.matricule,
             'nom_prenoms', v_fiche.nom_prenoms,
-            'motif', trim(p_motif)
+            'motif', trim(p_motif),
+            'role_suppresseur', v_role
           ));
 end;
 $$;
 
--- Supprimer une inscription en attente ou rejetée (RH uniquement).
 create or replace function public.supprimer_inscription(p_inscription_id uuid, p_motif text)
 returns void
 language plpgsql
@@ -1055,10 +905,12 @@ security definer
 set search_path = public
 as $$
 declare
+  v_role text;
   v_inscription public.inscriptions%rowtype;
 begin
-  if not public.est_rh() then
-    raise exception 'NON_AUTORISE: seul le RH peut supprimer une inscription.';
+  v_role := public.mon_role();
+  if v_role is null then
+    raise exception 'NON_AUTORISE: votre compte n''est pas actif.';
   end if;
 
   if p_motif is null or char_length(trim(p_motif)) < 5 then
@@ -1078,18 +930,30 @@ begin
     raise exception 'STATUT_INVALIDE: une inscription confirmée se supprime depuis sa fiche officielle.';
   end if;
 
+  if v_role = 'rh' then
+    null;
+  elsif v_role = 'ccs' then
+    if v_inscription.circonscription_id is distinct from public.ma_circonscription_id() then
+      raise exception 'HORS_PERIMETRE: cette inscription n''appartient pas à votre circonscription.';
+    end if;
+  elsif v_role = 'directeur' then
+    if v_inscription.type_inscription <> 'enseignant' or v_inscription.ecole_id is distinct from public.mon_ecole_id() then
+      raise exception 'HORS_PERIMETRE: vous ne pouvez supprimer que les inscriptions d''enseignants de votre école.';
+    end if;
+  else
+    raise exception 'NON_AUTORISE: rôle inconnu.';
+  end if;
+
   update public.inscriptions
   set statut = 'supprimee', supprime_par = auth.uid(), supprime_le = now(), modifie_le = now()
   where id = p_inscription_id;
 
   insert into public.journal_actions (acteur_type, acteur_id, action, cible_type, cible_id, details)
   values ('utilisateur', auth.uid(), 'suppression_inscription', 'inscription', p_inscription_id,
-          jsonb_build_object('reference', v_inscription.reference, 'motif', trim(p_motif)));
+          jsonb_build_object('reference', v_inscription.reference, 'motif', trim(p_motif), 'role_suppresseur', v_role));
 end;
 $$;
 
--- Mettre à jour les classes fonctionnelles d'une école (directeur de l'école, ou RH).
--- Une classe ne peut pas être retirée si des agents y sont rattachés.
 create or replace function public.mettre_a_jour_classes_ecole(p_ecole_id uuid, p_classes smallint[])
 returns void
 language plpgsql
@@ -1174,7 +1038,6 @@ $$;
 -- 10. Données initiales
 -- ---------------------------------------------------------------------
 
--- Les huit classes standards du cahier des charges.
 insert into public.classes_standards (code, libelle, type_etablissement, ordre) values
   ('CI',  'CI',          'primaire',   1),
   ('CP',  'CP',          'primaire',   2),
@@ -1185,36 +1048,29 @@ insert into public.classes_standards (code, libelle, type_etablissement, ordre) 
   ('M1',  'Maternelle 1', 'maternelle', 1),
   ('M2',  'Maternelle 2', 'maternelle', 2);
 
--- Années d'évaluation figurant dans le cahier.
 insert into public.annees_evaluation (annee, ordre) values
   (2022, 1), (2023, 2), (2024, 3);
 
--- Règle de retraite : les âges limite par catégorie et leur référence légale
--- sont confirmés par la DDEMP (loi n° 2015-19 : A=60, B=58, C=55, D=55).
--- Ils ont été saisis dans le projet Supabase `ddemp-oueme` après application
--- du schéma (voir docs/05-points-a-valider.md, point A1). Tant qu'aucune règle
--- n'est active, la date de retraite n'est pas calculée : la colonne reste
--- vide et la fiche affiche « Non calculée » ..
+insert into public.regles_retraite (categorie, age_limite, reference_legale, actif) values
+  ('A', 60, 'Loi n° 2015-19 du 02 avril 2015 (art. 3 nouveau-1)', true),
+  ('B', 58, 'Loi n° 2015-19 du 02 avril 2015 (art. 3 nouveau-1)', true),
+  ('C', 55, 'Loi n° 2015-19 du 02 avril 2015 (art. 3 nouveau-1)', true),
+  ('D', 55, 'Loi n° 2015-19 du 02 avril 2015 (art. 3 nouveau-1)', true);
 
 insert into public.parametres (cle, valeur, description) values
-  ('annee_scolaire', '2026-2027', 'Année scolaire affichée dans les exports');
+  ('annee_scolaire', '2026-2027', 'Année scolaire affichée dans les exports'),
+  ('departement', 'OUEME', 'Nom du département affiché dans l''en-tête du cahier de contrôle');
 
--- Les trois liens publics. Les jetons doivent être générés au déploiement :
---   jeton  = 32 octets aléatoires, transmis dans l'adresse du lien ;
---   jeton_hash = encode(digest(jeton, 'sha256'), 'hex').
 insert into public.liens_publics (type_inscription, jeton_hash) values
-  ('bureau_cs',  'A_REMPLACER_AU_DEPLOIEMENT'),
+  ('rh',         'A_REMPLACER_AU_DEPLOIEMENT'),
+  ('ccs',        'A_REMPLACER_AU_DEPLOIEMENT'),
+  ('agent_cs',   'A_REMPLACER_AU_DEPLOIEMENT'),
   ('directeur',  'A_REMPLACER_AU_DEPLOIEMENT'),
   ('enseignant', 'A_REMPLACER_AU_DEPLOIEMENT');
-
--- Les listes de valeurs (statuts, corps et grades, fonctions) ne sont pas
--- préremplies : elles doivent être fournies par la DDEMP.
 
 -- ---------------------------------------------------------------------
 -- 11. Droits
 -- ---------------------------------------------------------------------
--- Le public (anon) n'a aucun accès direct à la base : les formulaires publics
--- passent par des fonctions serveur qui utilisent la clé de service.
 
 revoke all on all tables in schema public from anon;
 revoke all on all functions in schema public from anon;

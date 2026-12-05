@@ -7,15 +7,19 @@ export default {
   theme: {
     extend: {
       colors: {
-        benin: {
-          green: '#14532d',
-          red: '#b91c1c',
-          blue: '#1e40af',
-          orange: '#b45309',
+        ddemp: {
+          bg: '#F7F8FA',
+          surface: '#FFFFFF',
+          text: '#263445',
+          muted: '#64748B',
+          border: '#E2E8F0',
+          primary: '#55758F',
+          primaryHover: '#45647E',
+          subtle: '#F1F4F7',
         },
       },
       fontFamily: {
-        sans: ['system-ui', 'sans-serif'],
+        sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
       },
     },
   },

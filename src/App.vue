@@ -1,139 +1,104 @@
 <template>
-  <div class="app">
-    <!-- En-tête avec les couleurs du drapeau béninois -->
-    <header class="header">
-      <div class="flag-band flag-green"></div>
-      <div class="flag-band flag-yellow"></div>
-      <div class="flag-band flag-red"></div>
-      <div class="container mx-auto px-4">
-        <h1 class="text-benne-green text-2xl font-bold tracking-wide">
-          Gestion du personnel — DDEMP Ouémé
-        </h1>
-        <p class="text-sm text-gray-600 mt-1">
-          Direction Départementale des Enseignements Maternel et Primaire — Ouémé
-        </p>
+  <div class="min-h-screen flex flex-col bg-[#F7F8FA] text-[#263445]">
+    <!-- En-tête institutionnel sobre -->
+    <header class="bg-white border-b border-[#E2E8F0]">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+        <router-link to="/" class="block">
+          <div class="text-base sm:text-lg font-semibold text-[#263445] tracking-tight">
+            DDEMP Ouémé — Gestion du personnel
+          </div>
+          <div class="text-xs text-[#64748B]">
+            Direction Départementale des Enseignements Maternel et Primaire
+          </div>
+        </router-link>
+
+        <nav class="flex flex-wrap items-center gap-3 text-sm">
+          <template v-if="chargementAuth">
+            <span class="text-xs text-[#64748B]">Chargement...</span>
+          </template>
+
+          <template v-else-if="isAuthenticated">
+            <span class="text-xs text-[#64748B]">
+              {{ nomAffichage }} ({{ roleLibelle }})
+            </span>
+
+            <router-link
+              v-if="role === 'rh'"
+              to="/rh"
+              class="btn-secondary text-xs py-1.5 px-3"
+            >
+              Portail RH
+            </router-link>
+            <router-link
+              v-else-if="role === 'ccs'"
+              to="/espace-ccs"
+              class="btn-secondary text-xs py-1.5 px-3"
+            >
+              Mon espace CCS
+            </router-link>
+            <router-link
+              v-else-if="role === 'directeur'"
+              to="/espace-directeur"
+              class="btn-secondary text-xs py-1.5 px-3"
+            >
+              Mon espace Directeur
+            </router-link>
+
+            <button type="button" class="btn-secondary text-xs py-1.5 px-3" @click="seDeconnecter">
+              Déconnexion
+            </button>
+          </template>
+
+          <template v-else>
+            <router-link to="/connexion" class="btn-secondary text-xs py-1.5 px-3">
+              Connexion CCS / Directeur
+            </router-link>
+            <router-link to="/rh" class="btn-primary text-xs py-1.5 px-3">
+              Portail RH
+            </router-link>
+          </template>
+        </nav>
       </div>
     </header>
 
-    <!-- Authentification requise -->
-    <div v-if="chargementAuth" class="flex items-center justify-center h-96">
-      <p class="text-sm text-gray-500">Chargement de la session...</p>
-    </div>
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
+      <router-view />
+    </main>
 
-    <div v-else-if="!isAuthenticated">
-      <nav class="nav bg-white border-b border-gray-200">
-        <div class="container mx-auto px-4 py-3">
-          <router-link to="/login" class="btn-secondary text-sm">Se connecter</router-link>
-        </div>
-      </nav>
-      <main class="container mx-auto px-4 py-8 max-w-md">
-        <LoginView />
-      </main>
-    </div>
-
-    <div v-else>
-      <nav class="nav bg-white border-b border-gray-200 sticky top-0 z-10">
-        <div class="container mx-auto px-4">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <span class="text-sm font-medium text-gray-600">
-                {{ userEmail }} ({{ roleLabel }})
-              </span>
-              <button
-                @click="deconnexion"
-                class="text-sm text-red-600 hover:text-red-700 underline"
-              >
-                Déconnexion
-              </button>
-            </div>
-
-            <div class="flex gap-2">
-              <button
-                v-for="item in navItems"
-                :key="item.id"
-                :class="[
-                  'px-3 py-2 rounded-md text-sm font-medium transition-colors',
-                  activeView === item.id ? 'bg-blue-50 text-blue-700 border-b-2 border-blue-600' : 'text-gray-600 hover:bg-gray-50',
-                ]"
-                @click="activeView = item.id"
-                v-if="item.roles.includes(role) || item.roles.includes('tous')"
-              >
-                {{ item.label }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      <main class="container mx-auto px-4 py-8 max-w-4xl">
-        <component :is="currentComponent" />
-      </main>
-
-      <footer class="mt-12 pt-6 border-t border-gray-200">
-        <div class="container mx-auto px-4 text-center text-xs text-gray-500">
-          © 2026 DDEMP Ouémé — Plateforme de gestion du personnel
-        </div>
-      </footer>
-    </div>
+    <footer class="bg-white border-t border-[#E2E8F0] mt-12">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap justify-between gap-2 text-xs text-[#64748B]">
+        <span>© 2026 DDEMP Ouémé — Cahier de contrôle du personnel</span>
+        <span>République du Bénin — Ministère des Enseignements Maternel et Primaire</span>
+      </div>
+    </footer>
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { computed } from 'vue';
+import { useRouter } from 'vue-router';
 import { useAuth } from './stores/auth';
-import LoginView from './views/LoginView.vue';
-import HomeView from './views/HomeView.vue';
-import InscriptionView from './views/InscriptionView.vue';
-import EffectifsView from './views/EffectifsView.vue';
-import RHView from './views/RHView.vue';
 
-const { user, role, actif, chargement: chargementAuth, login, logout, getSession, isAuthenticated, isRh, isCcs, isDirecteur } = useAuth();
+const router = useRouter();
+const {
+  isAuthenticated,
+  role,
+  nomAffichage,
+  chargement: chargementAuth,
+  logout,
+} = useAuth();
 
-const roleLabel = computed(() => {
-  const labels = { rh: 'Agent RH', ccs: 'CCS', directeur: 'Directeur d\'école' };
+const roleLibelle = computed(() => {
+  const labels = {
+    rh: 'Agent RH',
+    ccs: 'CCS',
+    directeur: 'Directeur d\'école',
+  };
   return labels[role.value] || 'Utilisateur';
 });
 
-const userEmail = computed(() => user.value?.email || '');
-
-const navItems = [
-  { id: 'home', label: 'Accueil', roles: ['tous'] },
-  { id: 'inscription', label: 'Inscription', roles: ['tous'] },
-  { id: 'effectifs', label: 'Effectifs', roles: ['rh', 'ccs', 'directeur'] },
-  { id: 'rh', label: 'Administration RH', roles: ['rh'] },
-];
-
-const activeView = ref('home');
-
-const currentComponent = computed(() => {
-  switch (activeView.value) {
-    case 'home': return HomeView;
-    case 'inscription': return InscriptionView;
-    case 'effectifs': return EffectifsView;
-    case 'rh': return RHView;
-    default: return HomeView;
-  }
-});
-
-async function deconnexion() {
+async function seDeconnecter() {
   await logout();
-  activeView.value = 'home';
+  router.push('/');
 }
-
-// Initialiser la session au chargement
-getSession();
 </script>
-
-<style scoped>
-.header {
-  background: linear-gradient(to right, #14532d 33.33%, #fcd116 33.33%, #fcd116 66.66%, #ce1126 66.66%, #ce1126 100%);
-  padding: 1.5rem 0;
-  color: white;
-}
-.flag-band {
-  height: 4px;
-}
-.flag-green { background-color: #14532d; }
-.flag-yellow { background-color: #fcd116; }
-.flag-red { background-color: #ce1126; }
-</style>

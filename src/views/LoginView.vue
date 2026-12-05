@@ -1,17 +1,25 @@
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-gray-50">
-    <div class="card w-full max-w-md">
-      <div class="text-center mb-6">
-        <div class="text-benne-green text-2xl font-bold mb-2">DDEMP Ouémé</div>
-        <p class="text-sm text-gray-600">Connexion à la plateforme de gestion du personnel</p>
+  <div class="max-w-md mx-auto">
+    <div class="card space-y-5">
+      <div>
+        <p class="text-xs uppercase tracking-wider text-[#64748B] font-semibold">
+          Accès réservé
+        </p>
+        <h1 class="text-xl font-semibold text-[#263445] mt-1">
+          Connexion CCS / Directeur
+        </h1>
+        <p class="text-sm text-[#64748B] mt-1">
+          Connectez-vous avec l'adresse électronique et le mot de passe définis lors de votre inscription.
+        </p>
       </div>
 
-      <form @submit.prevent="connexion" class="space-y-4">
+      <form @submit.prevent="soumettreConnexion" class="space-y-4">
         <div>
-          <label class="label-field">Adresse électronique</label>
+          <label class="label-field" for="login-email">Adresse électronique</label>
           <input
+            id="login-email"
             type="email"
-            v-model="credentials.email"
+            v-model="email"
             class="input-field"
             placeholder="nom@exemple.bj"
             required
@@ -19,51 +27,77 @@
         </div>
 
         <div>
-          <label class="label-field">Mot de passe</label>
+          <label class="label-field" for="login-password">Mot de passe</label>
           <input
+            id="login-password"
             type="password"
-            v-model="credentials.password"
+            v-model="password"
             class="input-field"
             required
           />
         </div>
 
+        <p v-if="erreur" class="text-sm text-[#991B1B] bg-[#FEF2F2] border border-[#FECACA] rounded-md p-3">
+          {{ erreur }}
+        </p>
+
         <button type="submit" class="btn-primary w-full" :disabled="chargement">
-          Se connecter
+          {{ chargement ? 'Connexion en cours...' : 'Se connecter' }}
         </button>
       </form>
 
-      <div v-if="erreur" class="mt-4 p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700">
-        {{ erreur }}
-      </div>
-
-      <div v-if="infoCompte" class="mt-6 pt-6 border-t border-gray-200 text-sm text-gray-600">
-        <p>Si vous n'avez pas encore de compte, commencez par <a href="#" class="text-blue-600 hover:underline">s'inscrire via un lien public</a>.</p>
-        <p class="mt-2">En cas d'oubli de mot de passe, adressez-vous au RH.</p>
+      <div class="border-t border-[#E2E8F0] pt-4 text-xs text-[#64748B] space-y-1">
+        <p>Mot de passe oublié ? Adressez-vous au service RH de la DDEMP pour obtenir un mot de passe provisoire.</p>
+        <p>
+          Vous êtes agent RH ?
+          <router-link to="/rh" class="text-[#55758F] underline font-medium">Accéder au Portail RH</router-link>
+        </p>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, watchEffect } from 'vue';
+import { useRouter } from 'vue-router';
 import { useAuth } from '../stores/auth';
 
-const { login, chargement } = useAuth();
+const router = useRouter();
+const { isAuthenticated, role, login } = useAuth();
 
-const credentials = ref({
-  email: '',
-  password: '',
+const email = ref('');
+const password = ref('');
+const chargement = ref(false);
+const erreur = ref('');
+
+function redirigerSelonRole(r) {
+  if (r === 'rh') router.replace('/rh');
+  else if (r === 'ccs') router.replace('/espace-ccs');
+  else if (r === 'directeur') router.replace('/espace-directeur');
+}
+
+watchEffect(() => {
+  if (isAuthenticated.value && role.value) {
+    redirigerSelonRole(role.value);
+  }
 });
 
-const erreur = ref(null);
-const infoCompte = ref(true);
-
-async function connexion() {
-  erreur.value = null;
-  const { error } = await login(credentials.value.email, credentials.value.password);
-  if (error) {
-    erreur.value = error.message;
+async function soumettreConnexion() {
+  erreur.value = '';
+  chargement.value = true;
+  try {
+    const { error } = await login(email.value, password.value);
+    if (error) {
+      erreur.value = 'Identifiants incorrects ou compte inactif.';
+      return;
+    }
+    if (role.value) {
+      redirigerSelonRole(role.value);
+    } else {
+      erreur.value = 'Ce compte n\'est pas actif ou n\'est rattaché à aucun profil.';
+    }
+  } finally {
+    chargement.value = false;
   }
 }
 </script>

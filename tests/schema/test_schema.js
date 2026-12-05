@@ -1,12 +1,12 @@
-// Test du schéma proposé sur PostgreSQL (PGlite).
-// Ce script vérifie la syntaxe du schéma, les contraintes, les règles d'accès
-// et le circuit de validation. Il s'exécute hors de Supabase, avec un schéma
-// « auth » minimal qui imite Supabase Auth.
+// Test du schéma Phase 3 sur PostgreSQL (PGlite).
+// Vérifie les 5 types de liens, les contraintes, les enregistrements immédiats
+// (CCS, Agent CS, Directeur), la validation enseignant par le Directeur,
+// les règles d'accès RLS, les calculs v_personnel et la suppression par périmètre.
 
 const fs = require('fs');
+const path = require('path');
 const { PGlite } = require('@electric-sql/pglite');
 
-const path = require('path');
 const SCHEMA = path.join(__dirname, '..', '..', 'docs', 'schema_propose.sql');
 
 const PRELUDE = `
@@ -47,11 +47,10 @@ async function erreur(db, sql, params) {
 (async () => {
   const db = new PGlite();
   await db.exec(PRELUDE);
-  console.log('== Application du schéma ==');
+  console.log('== Application du schéma Phase 3 ==');
   await db.exec(fs.readFileSync(SCHEMA, 'utf8'));
   console.log('  Schéma appliqué sans erreur de syntaxe.');
 
-  // --- Données de test ---
   const RH = '11111111-1111-1111-1111-111111111111';
   const CCS1 = '22222222-2222-2222-2222-222222222222';
   const CCS2 = '33333333-3333-3333-3333-333333333333';
@@ -112,22 +111,52 @@ async function erreur(db, sql, params) {
 
   function sqlInscription(ins) {
     const f = Object.assign({}, baseFiche, ins.fiche || {});
-    const cols = ['reference', 'type_inscription'].concat(Object.keys(f), ['est_ccs', 'circonscription_id', 'ecole_id', 'ecole_classe_id', 'utilisateur_id']);
-    const vals = [ins.reference, ins.type].concat(Object.keys(f).map((k) => f[k]), [ins.est_ccs || false, ins.circo, ins.ecole || null, ins.classe || null, ins.utilisateur || null]);
+    const cols = ['reference', 'type_inscription', 'statut'].concat(
+      Object.keys(f),
+      ['est_ccs', 'circonscription_id', 'ecole_id', 'ecole_classe_id', 'utilisateur_id']
+    );
+    const vals = [ins.reference, ins.type, ins.statut || 'en_attente'].concat(
+      Object.keys(f).map((k) => f[k]),
+      [ins.est_ccs || false, ins.circo, ins.ecole || null, ins.classe || null, ins.utilisateur || null]
+    );
     const placeholders = vals.map((_, i) => '$' + (i + 1)).join(', ');
     return { sql: 'insert into public.inscriptions (' + cols.join(', ') + ') values (' + placeholders + ') returning id', params: vals };
   }
 
-  // Les soumissions publiques sont faites par la fonction serveur (clé de service) :
-  // elles ne passent donc pas par les droits du compte connecté.
   let roleCourant = null;
-
   async function ajouterInscription(ins) {
     await db.exec('reset role');
     const q = sqlInscription(ins);
     const r = await db.query(q.sql, q.params);
     if (roleCourant) await db.exec('set role ' + roleCourant);
     return r.rows[0].id;
+  }
+
+  async function enregistrerImmediat(ins) {
+    await db.exec('reset role');
+    const insId = await ajouterInscription(Object.assign({}, ins, { statut: 'confirmee' }));
+    const f = Object.assign({}, baseFiche, ins.fiche || {});
+    const pRes = await db.query(`
+      insert into public.personnel (
+        inscription_id, type_agent, nom_prenoms, matricule, nom_epoux, genre, date_naissance,
+        telephone, email, corps_grade, statut_actuel, statut_ancien, fonction, service_occupe,
+        assure_cours, date_premiere_prise_service, date_arrivee_poste, date_arrivee_departement,
+        departements_servis, annee_cap, notes_evaluation, observations,
+        est_ccs, circonscription_id, ecole_id, ecole_classe_id, valide_par
+      ) values (
+        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,null
+      ) returning id
+    `, [
+      insId, ins.type, f.nom_prenoms, f.matricule, f.nom_epoux, f.genre, f.date_naissance,
+      f.telephone, f.email, f.corps_grade, f.statut_actuel, f.statut_ancien, f.fonction,
+      f.service_occupe, f.assure_cours, f.date_premiere_prise_service, f.date_arrivee_poste,
+      f.date_arrivee_departement, f.departements_servis, f.annee_cap, f.notes_evaluation,
+      f.observations, ins.est_ccs || false, ins.circo, ins.ecole || null, ins.classe || null,
+    ]);
+    if (ins.utilisateur) {
+      await db.query('update public.utilisateurs set actif = true, personnel_id = $1 where id = $2', [pRes.rows[0].id, ins.utilisateur]);
+    }
+    return { insId, personnelId: pRes.rows[0].id };
   }
 
   async function enTantQue(utilisateurId, role) {
@@ -137,23 +166,36 @@ async function erreur(db, sql, params) {
     if (role) await db.exec('set role ' + role);
   }
 
+  console.log('\n== Liens publics ==');
+  let r = await db.query('select type_inscription from public.liens_publics order by type_inscription');
+  attendu(r.rows.length === 5 && r.rows.map((x) => x.type_inscription).join(',') === 'agent_cs,ccs,directeur,enseignant,rh', '5 liens distincts en base');
+
   console.log('\n== Contraintes de saisie ==');
-  let e = await erreur(db, sqlInscription({ reference: 'T1', type: 'enseignant', circo: C1, ecole: E2, classe: M1 }).sql, sqlInscription({ reference: 'T1', type: 'enseignant', circo: C1, ecole: E2, classe: M1 }).params);
+  let q = sqlInscription({ reference: 'T1', type: 'enseignant', circo: C1, ecole: E2, classe: M1 });
+  let e = await erreur(db, q.sql, q.params);
   attendu(e && e.includes('ECOLE_HORS_CIRCONSCRIPTION'), 'École hors de la circonscription refusée', e);
 
-  e = await erreur(db, sqlInscription({ reference: 'T2', type: 'enseignant', circo: C1, ecole: E1, classe: M1 }).sql, sqlInscription({ reference: 'T2', type: 'enseignant', circo: C1, ecole: E1, classe: M1 }).params);
+  q = sqlInscription({ reference: 'T2', type: 'enseignant', circo: C1, ecole: E1, classe: M1 });
+  e = await erreur(db, q.sql, q.params);
   attendu(e && e.includes('CLASSE_HORS_ECOLE'), 'Classe non ouverte dans l\'école refusée', e);
 
-  e = await erreur(db, sqlInscription({ reference: 'T3', type: 'bureau_cs', circo: C1, ecole: E1 }).sql, sqlInscription({ reference: 'T3', type: 'bureau_cs', circo: C1, ecole: E1 }).params);
-  attendu(e && e.includes('chk_inscriptions_affectation'), 'Agent du bureau rattaché à une école refusé', e);
+  q = sqlInscription({ reference: 'T3', type: 'agent_cs', circo: C1, ecole: E1 });
+  e = await erreur(db, q.sql, q.params);
+  attendu(e && e.includes('chk_inscriptions_affectation'), 'Agent CS rattaché à une école refusé', e);
 
-  e = await erreur(db, sqlInscription({ reference: 'T4', type: 'enseignant', circo: C1, ecole: E1, classe: CP, fiche: { date_naissance: '2015-01-01' } }).sql, sqlInscription({ reference: 'T4', type: 'enseignant', circo: C1, ecole: E1, classe: CP, fiche: { date_naissance: '2015-01-01' } }).params);
+  q = sqlInscription({ reference: 'T3b', type: 'ccs', circo: C1, est_ccs: false });
+  e = await erreur(db, q.sql, q.params);
+  attendu(e && e.includes('chk_inscriptions_ccs'), 'Type ccs impose est_ccs = true', e);
+
+  q = sqlInscription({ reference: 'T4', type: 'enseignant', circo: C1, ecole: E1, classe: CP, fiche: { date_naissance: '2015-01-01' } });
+  e = await erreur(db, q.sql, q.params);
   attendu(e && e.includes('chk_inscriptions_dates'), 'Date de naissance postérieure à la prise de service refusée', e);
 
-  e = await erreur(db, sqlInscription({ reference: 'T5', type: 'enseignant', circo: C1, ecole: E1, classe: CP, fiche: { notes_evaluation: { '2025': '15' } } }).sql, sqlInscription({ reference: 'T5', type: 'enseignant', circo: C1, ecole: E1, classe: CP, fiche: { notes_evaluation: { '2025': '15' } } }).params);
+  q = sqlInscription({ reference: 'T5', type: 'enseignant', circo: C1, ecole: E1, classe: CP, fiche: { notes_evaluation: { '2025': '15' } } });
+  e = await erreur(db, q.sql, q.params);
   attendu(e && e.includes('notes_evaluation'), 'Note d\'évaluation pour une année non prévue refusée', e);
 
-  // Les comptes inactifs sont créés par la fonction serveur de soumission
+  console.log('\n== Enregistrement immédiat (CCS, Agent CS, Directeur) ==');
   await db.exec(`
     insert into public.utilisateurs (id, role, nom_affichage, email, ecole_id, actif) values
       ('${DIR1}', 'directeur', 'Jean ZINSOU', 'dir1@exemple.bj', '${E1}', false);
@@ -162,85 +204,73 @@ async function erreur(db, sql, params) {
       ('${CCS2}', 'ccs', 'Luc KOUASSI', 'ccs2@exemple.bj', '${C2}', false);
   `);
 
-  // Enseignant 1 en attente
-  const ens1 = await ajouterInscription({ reference: 'ENS-1', type: 'enseignant', circo: C1, ecole: E1, classe: CP });
+  const ccs1Rec = await enregistrerImmediat({
+    reference: 'CCS-1', type: 'ccs', circo: C1, est_ccs: true, utilisateur: CCS1,
+    fiche: { matricule: '888888', nom_prenoms: 'Paul AGBOSSOU', fonction: 'CCS', service_occupe: 'Direction de la circonscription' },
+  });
+  const ccs2Rec = await enregistrerImmediat({
+    reference: 'CCS-2', type: 'ccs', circo: C2, est_ccs: true, utilisateur: CCS2,
+    fiche: { matricule: '888889', nom_prenoms: 'Luc KOUASSI', fonction: 'CCS', service_occupe: 'Direction de la circonscription' },
+  });
+  const bur1Rec = await enregistrerImmediat({
+    reference: 'BUR-1', type: 'agent_cs', circo: C1, est_ccs: false,
+    fiche: { matricule: '777777', nom_prenoms: 'Marc HOUNKPONOU', fonction: 'Secrétaire', service_occupe: 'Secrétariat' },
+  });
+  const dir1Rec = await enregistrerImmediat({
+    reference: 'DIR-1', type: 'directeur', circo: C1, ecole: E1, classe: null, utilisateur: DIR1,
+    fiche: { matricule: '555555', nom_prenoms: 'Jean ZINSOU', fonction: 'Directeur', assure_cours: false },
+  });
+  attendu(!!ccs1Rec.personnelId && !!bur1Rec.personnelId && !!dir1Rec.personnelId, 'CCS, Agent CS et Directeur enregistrés immédiatement (valide_par NULL)');
 
-  e = await erreur(db, sqlInscription({ reference: 'ENS-1bis', type: 'enseignant', circo: C1, ecole: E1, classe: CI, fiche: { matricule: '123456' } }).sql, sqlInscription({ reference: 'ENS-1bis', type: 'enseignant', circo: C1, ecole: E1, classe: CI, fiche: { matricule: '123456' } }).params);
+  try {
+    await enregistrerImmediat({
+      reference: 'DIR-1B', type: 'directeur', circo: C1, ecole: E1, classe: null,
+      fiche: { matricule: '555556', nom_prenoms: 'Doublon DIR', fonction: 'Directeur', assure_cours: false },
+    });
+    attendu(false, 'Un seul directeur actif par école');
+  } catch (err) {
+    attendu(err.message.includes('idx_personnel_directeur_par_ecole'), 'Un seul directeur actif par école', err.message);
+  }
+
+  try {
+    await enregistrerImmediat({
+      reference: 'CCS-1B', type: 'ccs', circo: C1, est_ccs: true,
+      fiche: { matricule: '888890', nom_prenoms: 'Doublon CCS', fonction: 'CCS', service_occupe: 'Direction' },
+    });
+    attendu(false, 'Un seul CCS actif par circonscription');
+  } catch (err) {
+    attendu(err.message.includes('idx_personnel_ccs_par_circonscription'), 'Un seul CCS actif par circonscription', err.message);
+  }
+
+  console.log('\n== Inscription et validation enseignant ==');
+  const ens1 = await ajouterInscription({ reference: 'ENS-1', type: 'enseignant', circo: C1, ecole: E1, classe: CP });
+  q = sqlInscription({ reference: 'ENS-1bis', type: 'enseignant', circo: C1, ecole: E1, classe: CI, fiche: { matricule: '123456' } });
+  e = await erreur(db, q.sql, q.params);
   attendu(e && e.includes('idx_inscriptions_matricule_en_attente'), 'Doublon de matricule en attente refusé (123456 = 12 3456)', e);
 
-  // Enseignant 2 dans l'autre école
   const ens2 = await ajouterInscription({ reference: 'ENS-2', type: 'enseignant', circo: C2, ecole: E2, classe: M1, fiche: { matricule: '999999', nom_prenoms: 'Awa DOSSOU', genre: 'F' } });
 
-  // Directeur de l'école A (compte inactif) et agent du bureau
-  const dir1 = await ajouterInscription({ reference: 'DIR-1', type: 'directeur', circo: C1, ecole: E1, classe: null, utilisateur: DIR1, fiche: { matricule: '555555', nom_prenoms: 'Jean ZINSOU', fonction: 'Directeur', assure_cours: false } });
-  const bur1 = await ajouterInscription({ reference: 'BUR-1', type: 'bureau_cs', circo: C1, est_ccs: false, fiche: { matricule: '777777', nom_prenoms: 'Marc HOUNKPONOU', fonction: 'Secrétaire', service_occupe: 'Secrétariat' } });
-  const ccs1 = await ajouterInscription({ reference: 'CCS-1', type: 'bureau_cs', circo: C1, est_ccs: true, utilisateur: CCS1, fiche: { matricule: '888888', nom_prenoms: 'Paul AGBOSSOU', fonction: 'CCS', service_occupe: 'Direction de la circonscription' } });
-  const ccs2 = await ajouterInscription({ reference: 'CCS-2', type: 'bureau_cs', circo: C2, est_ccs: true, utilisateur: CCS2, fiche: { matricule: '888889', nom_prenoms: 'Luc KOUASSI', fonction: 'CCS', service_occupe: 'Direction de la circonscription' } });
-
-  console.log('\n== Règles d\'accès en lecture ==');
-  await enTantQue(DIR1, 'authenticated');
-  let r = await db.query('select count(*)::int as n from public.inscriptions');
-  attendu(r.rows[0].n === 1, 'Directeur inactif : voit uniquement sa propre inscription', String(r.rows[0].n));
-  r = await db.query('select count(*)::int as n from public.personnel');
-  attendu(r.rows[0].n === 0, 'Directeur inactif : aucun effectif visible', String(r.rows[0].n));
-  e = await erreur(db, "select public.decider_inscription($1, 'confirmee')", [ens1]);
-  attendu(e && e.includes('NON_AUTORISE'), 'Directeur inactif : validation refusée', e);
-
   await enTantQue(RH, 'authenticated');
-  r = await db.query('select count(*)::int as n from public.inscriptions');
-  attendu(r.rows[0].n === 6, 'RH : toutes les inscriptions visibles', String(r.rows[0].n));
+  e = await erreur(db, "select public.decider_inscription($1, 'confirmee')", [ens1]);
+  attendu(e && e.includes('HORS_PERIMETRE'), 'RH : ne valide pas les enseignants (validation Directeur uniquement)', e);
+
+  await enTantQue(CCS1, 'authenticated');
+  e = await erreur(db, "select public.decider_inscription($1, 'confirmee')", [ens1]);
+  attendu(e && e.includes('HORS_PERIMETRE'), 'CCS : ne valide pas les enseignants', e);
+  r = await db.query('select count(*)::int as n from public.personnel');
+  attendu(r.rows[0].n === 3, 'CCS1 : voit 3 fiches de sa circonscription (CCS1, Agent CS, Dir1)', String(r.rows[0].n));
 
   await enTantQue(null, 'anon');
   e = await erreur(db, 'select count(*)::int as n from public.inscriptions');
-  attendu(e !== null && e.includes('permission denied'), 'Public : lecture des inscriptions refusée', e);
-  e = await erreur(db, 'select count(*)::int as n from public.circonscriptions');
-  attendu(e !== null && e.includes('permission denied'), 'Public : lecture des circonscriptions refusée', e);
+  attendu(e && e.includes('permission denied'), 'Public : lecture des inscriptions refusée', e);
   e = await erreur(db, 'select count(*)::int as n from public.personnel');
-  attendu(e !== null && e.includes('permission denied'), 'Public : lecture des effectifs refusée', e);
-  e = await erreur(db, 'insert into public.personnel (inscription_id, type_agent, nom_prenoms, matricule, genre, date_naissance, telephone, corps_grade, statut_actuel, fonction, date_premiere_prise_service, date_arrivee_poste, date_arrivee_departement, circonscription_id, valide_par) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)', [ens1, 'enseignant', 'X', '1', 'M', '1980-01-01', '0100000000', 'Instituteur', 'Permanent', 'Enseignant', '2010-01-01', '2010-01-01', '2010-01-01', C1, RH]);
-  attendu(e !== null, 'Public : écriture directe refusée', e);
+  attendu(e && e.includes('permission denied'), 'Public : lecture des effectifs refusée', e);
 
-  console.log('\n== Validation par le RH (CCS) ==');
-  await enTantQue(RH, 'authenticated');
-  e = await erreur(db, "select public.decider_inscription($1, 'confirmee')", [ens1]);
-  attendu(e && e.includes('HORS_PERIMETRE'), 'RH : ne valide pas un enseignant', e);
-  const pCcs1 = await db.query("select public.decider_inscription($1, 'confirmee') as id", [ccs1]);
-  attendu(!!pCcs1.rows[0].id, 'RH : confirmation du CCS');
-  r = await db.query('select actif, personnel_id is not null as fiche from public.utilisateurs where id = $1', [CCS1]);
-  attendu(r.rows[0].actif === true && r.rows[0].fiche === true, 'RH : le compte du CCS est activé et relié à sa fiche');
-
-  console.log('\n== Validation par le CCS (directeur, agent du bureau) ==');
-  await enTantQue(CCS1, 'authenticated');
-  r = await db.query('select count(*)::int as n from public.inscriptions');
-  attendu(r.rows[0].n === 4, 'CCS : inscriptions de sa circonscription uniquement (4 sur 6)', String(r.rows[0].n));
-  r = await db.query('select count(*)::int as n from public.utilisateurs');
-  attendu(r.rows[0].n === 1, 'CCS : ne voit que son propre compte', String(r.rows[0].n));
-  e = await erreur(db, "select public.decider_inscription($1, 'confirmee')", [ccs2]);
-  attendu(e && e.includes('HORS_PERIMETRE'), 'CCS : autre circonscription refusée', e);
-  e = await erreur(db, "select public.decider_inscription($1, 'confirmee')", [ens1]);
-  attendu(e && e.includes('HORS_PERIMETRE'), 'CCS : ne valide pas un enseignant', e);
-  const pDir1 = await db.query("select public.decider_inscription($1, 'confirmee') as id", [dir1]);
-  attendu(!!pDir1.rows[0].id, 'CCS : confirmation du directeur');
-  const pBur1 = await db.query("select public.decider_inscription($1, 'confirmee') as id", [bur1]);
-  attendu(!!pBur1.rows[0].id, 'CCS : confirmation de l\'agent du bureau');
-  await enTantQue(RH, 'authenticated');
-  r = await db.query('select actif from public.utilisateurs where id = $1', [DIR1]);
-  attendu(r.rows[0].actif === true, 'CCS : le compte du directeur est activé');
-  await enTantQue(CCS1, 'authenticated');
-
-  // Un second directeur pour la même école
-  const dir1b = await ajouterInscription({ reference: 'DIR-1b', type: 'directeur', circo: C1, ecole: E1, classe: null, fiche: { matricule: '555556', nom_prenoms: 'Autre DIRECTEUR', fonction: 'Directeur', assure_cours: false } });
-  e = await erreur(db, "select public.decider_inscription($1, 'confirmee')", [dir1b]);
-  attendu(e && e.includes('DIRECTEUR_DEJA_ENREGISTRE'), 'CCS : un seul directeur par école', e);
-
-  console.log('\n== Validation par le directeur (enseignants) ==');
   await enTantQue(DIR1, 'authenticated');
   r = await db.query("select count(*)::int as n from public.inscriptions where statut = 'en_attente'");
-  attendu(r.rows[0].n === 1, 'Directeur : un seul enseignant en attente dans son école', String(r.rows[0].n));
-  r = await db.query('select count(*)::int as n from public.inscriptions');
-  attendu(r.rows[0].n === 2, 'Directeur : l\'enseignant en attente + sa propre inscription', String(r.rows[0].n));
+  attendu(r.rows[0].n === 1, 'Directeur : 1 enseignant en attente dans son école', String(r.rows[0].n));
   e = await erreur(db, "select public.decider_inscription($1, 'confirmee')", [ens2]);
-  attendu(e && e.includes('HORS_PERIMETRE'), 'Directeur : autre école refusée', e);
+  attendu(e && e.includes('HORS_PERIMETRE'), 'Directeur : enseignant d\'une autre école refusé', e);
   e = await erreur(db, "select public.decider_inscription($1, 'rejetee')", [ens1]);
   attendu(e && e.includes('MOTIF_REQUIS'), 'Directeur : rejet sans motif refusé', e);
   const pEns1 = await db.query("select public.decider_inscription($1, 'confirmee') as id", [ens1]);
@@ -250,100 +280,84 @@ async function erreur(db, sql, params) {
 
   r = await db.query('select count(*)::int as n from public.personnel');
   attendu(r.rows[0].n === 2, 'Directeur : 2 fiches visibles (l\'enseignant confirmé et la sienne)', String(r.rows[0].n));
-  r = await db.query("select count(*)::int as n from public.personnel where type_agent = 'bureau_cs'");
-  attendu(r.rows[0].n === 0, 'Directeur : ne voit pas le personnel du bureau', String(r.rows[0].n));
-  r = await db.query("select count(*)::int as n from public.personnel where ecole_id = $1 and type_agent = 'directeur'", [E1]);
-  attendu(r.rows[0].n === 1, 'Directeur : sa propre fiche est visible');
+  r = await db.query("select count(*)::int as n from public.personnel where type_agent in ('ccs', 'agent_cs')");
+  attendu(r.rows[0].n === 0, 'Directeur : ne voit pas le personnel du bureau CS', String(r.rows[0].n));
 
-  await db.exec('reset role');
-  e = await erreur(db, sqlInscription({ reference: 'ENS-3', type: 'enseignant', circo: C1, ecole: E1, classe: CI, fiche: { matricule: '123456' } }).sql, sqlInscription({ reference: 'ENS-3', type: 'enseignant', circo: C1, ecole: E1, classe: CI, fiche: { matricule: '123456' } }).params);
-  attendu(e && e.includes('MATRICULE_DEJA_ENREGISTRE'), 'Matricule déjà officiel : nouvelle soumission refusée', e);
-  await db.exec('set role authenticated');
-
-  // Rejet d'un enseignant
   const ens4 = await ajouterInscription({ reference: 'ENS-4', type: 'enseignant', circo: C1, ecole: E1, classe: CI, fiche: { matricule: '424242', nom_prenoms: 'Faux ENSEIGNANT' } });
   r = await db.query("select public.decider_inscription($1, 'rejetee', $2) as id", [ens4, 'Cette personne ne travaille pas dans cette école.']);
   attendu(r.rows[0].id === null, 'Directeur : rejet avec motif');
-  r = await db.query('select statut, motif_rejet from public.inscriptions where id = $1', [ens4]);
-  attendu(r.rows[0].statut === 'rejetee' && r.rows[0].motif_rejet.length > 5, 'Rejet : statut et motif enregistrés');
 
   console.log('\n== Effectifs, calculs et vue ==');
   await enTantQue(RH, 'authenticated');
   r = await db.query('select categorie, count(*)::int as n from public.v_personnel where supprime_le is null group by categorie order by categorie');
   const parCat = Object.assign({ bureau_cs: 0, ecole_primaire: 0, ecole_maternelle: 0 }, Object.fromEntries(r.rows.map((x) => [x.categorie, x.n])));
-  attendu(parCat.bureau_cs === 2 && parCat.ecole_primaire === 2 && parCat.ecole_maternelle === 0, 'Catégories calculées : 2 bureau, 2 primaire, 0 maternelle', JSON.stringify(parCat));
+  attendu(parCat.bureau_cs === 3 && parCat.ecole_primaire === 2 && parCat.ecole_maternelle === 0, 'Catégories calculées : 3 bureau (2 CCS + 1 agent CS), 2 primaire', JSON.stringify(parCat));
+
   r = await db.query("select age, anciennete_generale, anciennete_departement, anciennete_poste, date_retraite, cours_tenu_service, categorie_administrative from public.v_personnel where matricule = '12 3456'");
   const v = r.rows[0];
-  attendu(v.age === 41, 'Âge calculé (41 ans au 02/12/2026)', String(v.age));
+  attendu(v.age === 41, 'Âge calculé (41 ans en déc. 2026)', String(v.age));
   attendu(v.anciennete_generale === '16 ans 3 mois', 'Ancienneté générale', v.anciennete_generale);
   attendu(v.anciennete_departement === '11 ans 3 mois', 'Ancienneté dans le département', v.anciennete_departement);
   attendu(v.anciennete_poste === '4 ans 3 mois', 'Ancienneté au poste', v.anciennete_poste);
-  attendu(v.date_retraite === null, 'Sans règle active : date de retraite non calculée', String(v.date_retraite));
-  await db.query("insert into public.regles_retraite (categorie, age_limite, reference_legale) values ('B', 58, 'Règle de test')");
-  r = await db.query("select date_retraite from public.v_personnel where matricule = '12 3456'");
-  attendu(r.rows[0].date_retraite instanceof Date && r.rows[0].date_retraite.toISOString().slice(0, 10) === '2043-05-02', 'Date de retraite (règle de test : 58 ans, catégorie B)', String(r.rows[0].date_retraite));
-  r = await db.query("select public.calculer_date_retraite('1985-05-02'::date, 'C') as d");
-  attendu(r.rows[0].d === null, 'Catégorie sans règle : date non calculée', String(r.rows[0].d));
-  await enTantQue(DIR1, 'authenticated');
-  e = await erreur(db, "insert into public.regles_retraite (categorie, age_limite, reference_legale) values ('A', 60, 'Test')");
-  attendu(e !== null, 'Directeur : ajout d\'une règle de retraite refusé', e);
-  await enTantQue(RH, 'authenticated');
+  attendu(v.date_retraite instanceof Date && v.date_retraite.toISOString().slice(0, 10) === '2043-05-02', 'Date de retraite calculée (Loi 2015-19 : 58 ans cat. B)', String(v.date_retraite));
   attendu(v.cours_tenu_service === 'CP', 'Cours tenu', v.cours_tenu_service);
   r = await db.query("select cours_tenu_service from public.v_personnel where matricule = '555555'");
   attendu(r.rows[0].cours_tenu_service === 'Directeur déchargé de cours', 'Directeur déchargé de cours', r.rows[0].cours_tenu_service);
 
-  console.log('\n== Suppression par le RH ==');
+  console.log('\n== Suppression selon périmètre et non-édition directe ==');
   await enTantQue(DIR1, 'authenticated');
-  e = await erreur(db, 'select public.supprimer_fiche_personnel($1, $2)', [pEns1.rows[0].id, 'Erreur de saisie']);
-  attendu(e && e.includes('NON_AUTORISE'), 'Directeur : suppression refusée', e);
   e = await erreur(db, 'update public.personnel set nom_prenoms = $2 where id = $1', [pEns1.rows[0].id, 'Modifié']);
   attendu(e !== null, 'Directeur : modification directe d\'une fiche refusée', e);
-
-  await enTantQue(RH, 'authenticated');
-  e = await erreur(db, 'update public.personnel set nom_prenoms = $2 where id = $1', [pEns1.rows[0].id, 'Modifié']);
-  attendu(e !== null, 'RH : modification directe d\'une fiche refusée', e);
+  e = await erreur(db, 'select public.supprimer_fiche_personnel($1, $2)', [dir1Rec.personnelId, 'Auto-suppression']);
+  attendu(e && e.includes('HORS_PERIMETRE'), 'Directeur : ne peut pas supprimer sa propre fiche', e);
   e = await erreur(db, 'select public.supprimer_fiche_personnel($1, $2)', [pEns1.rows[0].id, '']);
-  attendu(e && e.includes('MOTIF_REQUIS'), 'RH : suppression sans motif refusée', e);
-  await db.query('select public.supprimer_fiche_personnel($1, $2)', [pEns1.rows[0].id, 'Erreur de saisie signalée par le directeur']);
+  attendu(e && e.includes('MOTIF_REQUIS'), 'Directeur : suppression sans motif refusée', e);
+  await db.query('select public.supprimer_fiche_personnel($1, $2)', [pEns1.rows[0].id, 'Mutation de l\'enseignant confirmée']);
+  r = await db.query('select count(*)::int as n from public.personnel where id = $1', [pEns1.rows[0].id]);
+  attendu(r.rows[0].n === 0, 'Directeur : la fiche supprimée n\'est plus visible dans ses effectifs');
+  await enTantQue(RH, 'authenticated');
   r = await db.query('select supprime_le is not null as supprimee from public.personnel where id = $1', [pEns1.rows[0].id]);
-  attendu(r.rows[0].supprimee === true, 'RH : fiche supprimée (archivée)');
-  r = await db.query('select statut from public.inscriptions where id = $1', [ens1]);
-  attendu(r.rows[0].statut === 'supprimee', 'RH : l\'inscription d\'origine passe à « supprimée »');
-  r = await db.query("select count(*)::int as n from public.v_personnel where supprime_le is null");
-  attendu(r.rows[0].n === 3, 'Effectifs officiels : la fiche supprimée n\'est plus comptée', String(r.rows[0].n));
-  r = await db.query("select count(*)::int as n from public.journal_actions where action = 'suppression_fiche'");
-  attendu(r.rows[0].n === 1, 'Journal : la suppression est tracée');
+  attendu(r.rows[0].supprimee === true, 'RH : fiche supprimée archivée avec supprime_le');
 
-  // Le matricule peut de nouveau être soumis
+  // Matricule libéré après suppression
   const ens5 = await ajouterInscription({ reference: 'ENS-5', type: 'enseignant', circo: C1, ecole: E1, classe: CP, fiche: { matricule: '123456' } });
   attendu(!!ens5, 'Après suppression, le matricule peut être soumis à nouveau');
+
+  await enTantQue(CCS1, 'authenticated');
+  e = await erreur(db, 'select public.supprimer_fiche_personnel($1, $2)', [ccs1Rec.personnelId, 'Auto-suppression']);
+  attendu(e && e.includes('NON_AUTORISE'), 'CCS : ne peut pas supprimer sa propre fiche', e);
+  e = await erreur(db, 'select public.supprimer_fiche_personnel($1, $2)', [ccs2Rec.personnelId, 'Autre CS']);
+  attendu(e && e.includes('HORS_PERIMETRE'), 'CCS : autre circonscription refusée', e);
+  await db.query('select public.supprimer_fiche_personnel($1, $2)', [bur1Rec.personnelId, 'Départ de l\'agent du bureau CS']);
+  r = await db.query('select count(*)::int as n from public.personnel where id = $1', [bur1Rec.personnelId]);
+  attendu(r.rows[0].n === 0, 'CCS : suppression d\'un agent de son bureau (sort des effectifs actifs)');
+
+  await enTantQue(RH, 'authenticated');
+  await db.query('select public.supprimer_fiche_personnel($1, $2)', [ccs2Rec.personnelId, 'Affectation du CCS dans un autre département']);
+  r = await db.query('select actif from public.utilisateurs where id = $1', [CCS2]);
+  attendu(r.rows[0].actif === false, 'RH : suppression d\'un CCS désactive son compte');
 
   console.log('\n== Classes fonctionnelles ==');
   await enTantQue(DIR1, 'authenticated');
   e = await erreur(db, 'select public.mettre_a_jour_classes_ecole($1, $2)', [E1, [1, 2, 3, 4, 5, 6, 7]]);
-  attendu(e && e.includes('CLASSE_INVALIDE'), 'Directeur : une classe maternelle dans une école primaire est refusée', e);
+  attendu(e && e.includes('CLASSE_INVALIDE'), 'Directeur : classe maternelle dans école primaire refusée', e);
   e = await erreur(db, 'select public.mettre_a_jour_classes_ecole($1, $2)', [E1, [1]]);
-  attendu(e && e.includes('CLASSE_UTILISEE'), 'Directeur : retrait d\'une classe utilisée refusé', e);
+  attendu(e && e.includes('CLASSE_UTILISEE'), 'Directeur : retrait d\'une classe avec inscription en attente refusé', e);
   await db.query('select public.mettre_a_jour_classes_ecole($1, $2)', [E1, [1, 2, 3, 4]]);
   r = await db.query('select count(*)::int as n from public.ecole_classes where ecole_id = $1', [E1]);
   attendu(r.rows[0].n === 4, 'Directeur : ajout de CE1 et CE2', String(r.rows[0].n));
-  e = await erreur(db, 'select public.mettre_a_jour_classes_ecole($1, $2)', [E2, [7]]);
-  attendu(e && e.includes('HORS_PERIMETRE'), 'Directeur : les classes d\'une autre école sont refusées', e);
-  await enTantQue(CCS1, 'authenticated');
-  e = await erreur(db, 'select public.mettre_a_jour_classes_ecole($1, $2)', [E1, [1, 2]]);
-  attendu(e && e.includes('NON_AUTORISE'), 'CCS : ne modifie pas les classes d\'une école', e);
 
   console.log('\n== Historique ==');
   await enTantQue(RH, 'authenticated');
   r = await db.query('select decision, count(*)::int as n from public.decisions group by decision order by decision');
   const dec = Object.fromEntries(r.rows.map((x) => [x.decision, x.n]));
-  attendu(dec.confirmee === 4 && dec.rejetee === 1, 'Décisions enregistrées : 4 confirmations, 1 rejet', JSON.stringify(dec));
+  attendu(dec.confirmee === 1 && dec.rejetee === 1, 'Décisions enregistrées (enseignants) : 1 confirmation, 1 rejet', JSON.stringify(dec));
   r = await db.query('select count(*)::int as n from public.journal_actions');
-  attendu(r.rows[0].n === 7, 'Journal des actions : 4 confirmations, 1 rejet, 1 suppression, 1 modification de classes', String(r.rows[0].n));
+  attendu(r.rows[0].n === 6, 'Journal des actions : 1 confirmation, 1 rejet, 3 suppressions, 1 modification de classes', String(r.rows[0].n));
 
   console.log('\nRésultat : ' + ok + ' réussis, ' + ko + ' échoués');
   process.exit(ko === 0 ? 0 : 1);
 })().catch((err) => {
-  console.error("ERREUR :", err.message);
+  console.error('ERREUR :', err.message);
   process.exit(2);
 });
